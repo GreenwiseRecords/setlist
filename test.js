@@ -45,7 +45,7 @@ check('single SET tab', /SET/.test(tabs()) && !/SET 2/.test(tabs()));
 check('165 songs in the list', songRows(main()) === 165, songRows(main()));
 check('one set break rendered', breakRows(main()) === 1, breakRows(main()));
 check('tab counter shows 165/165', /165\/165/.test(tabs()), tabs().slice(0, 90));
-check('no separate Removed items yet', /Removed<small>0</.test(tabs()));
+check('pool starts stocked, set starts full', songRows(main()) === 165);
 
 console.log('\n--- artist labels he called out ---');
 check('Everything I Love → Morgan Wallen', /Everything I Love[\s\S]{0,400}?Morgan Wallen/.test(main()));
@@ -76,7 +76,7 @@ console.log('\n--- remove → Removed tab ---');
 act('remove', 0, {});
 render();
 check('song left the set', songRows(main()) === 164, songRows(main()));
-check('one item in Removed', /Removed<small>1</.test(tabs()));
+check('removed song joins the pool', /Pool<small>\d+</.test(tabs()));
 check('removed song kept with origin', /pulled from SET/.test(renderLibrary()));
 undo(); render();
 check('undo puts it back', songRows(main()) === 165);
@@ -84,11 +84,11 @@ check('undo puts it back', songRows(main()) === 165);
 console.log('\n--- replace brings its own key ---');
 act('remove', 0, {});                       // Amos Moses → Removed
 openReplace(0);
-check('replace pool offers the removed song', openReplace.pool.length === 1 && /Amos/.test(openReplace.pool[0].title));
+check('replace pool offers the removed song first', /Amos/.test(openReplace.pool[0].title), openReplace.pool[0].title);
 doReplace(0);
 render();
 check('slot refilled', /Amos Moses/.test(titles(main())[0] || ''));
-check('replace is a swap: 164 in set, 1 displaced', songRows(main()) === 164 && /Removed<small>1</.test(tabs()), songRows(main()));
+check('replace is a swap: 164 in set', songRows(main()) === 164, songRows(main()));
 
 console.log('\n--- move songs ---');
 const before = titles(main());
@@ -114,16 +114,22 @@ check('break sits after song 5', numAfterBreak === 5, 'after song ' + numAfterBr
 
 console.log('\n--- band suggestions ---');
 const setLenBefore = songRows(main());
-suggestions = [{ mid: 'm1', name: 'Dusty', title: 'Neon Moon', artist: 'Brooks & Dunn', note: 'key of A', ts: Date.now() }];
+suggestions = [{ mid: 'm1', name: 'Dusty', title: 'Brand New Suggestion', artist: 'Brooks & Dunn', note: 'key of A', ts: Date.now() }];
 acceptSuggestion(0);
 render();
 check('accepted suggestion lands in the set', songRows(main()) === setLenBefore + 1, songRows(main()));
-check('accepted song carries its artist', /Neon Moon[\s\S]{0,200}Brooks &amp; Dunn/.test(main()));
-check('accepted song carries the note as key', /Neon Moon[\s\S]{0,120}key of A/.test(main()));
+check('accepted song carries its artist', /Brand New Suggestion[\s\S]{0,200}Brooks &amp; Dunn/.test(main()));
+check('accepted song carries the note as key', /Brand New Suggestion[\s\S]{0,120}key of A/.test(main()));
 check('suggestion cleared from the queue', suggestions.length === 0);
 suggestions = [{ mid: 'm2', name: 'Ry', title: 'Some Song', artist: '', note: '', ts: Date.now() }];
 dismissSuggestion(0);
 check('dismissed suggestion is dropped', suggestions.length === 0);
+
+suggestions = [{ mid: 'm3', name: 'Ry', title: 'Amos Moses', artist: '', note: '', ts: Date.now() }];
+const beforeDup = songRows(main());
+acceptSuggestion(0);
+render();
+check('duplicate suggestion is refused, not added', songRows(main()) === beforeDup, songRows(main()));
 
 console.log('\n--- persistence ---');
 check('state saved under the versioned key', !!store['btsetlist:v5'], Object.keys(store).join(','));

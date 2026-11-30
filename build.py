@@ -111,7 +111,18 @@ for i, s in enumerate(songs):
     if i == 12:
         items.append({"kind": "break", "title": "SET BREAK"})
 
-SEED = {"sets": [{"name": "SET", "songs": items}], "library": []}
+# everything else he sent on 2026-11-30 goes in the pool, never into the set
+extra = json.load(open("/tmp/setlist/parsed.json"))["new"]
+pool = []
+seen2 = set(used)
+for s2 in extra:
+    k = norm(s2["title"])
+    if k in seen2:
+        continue
+    seen2.add(k)
+    pool.append({"title": s2["title"], "notes": s2.get("notes", ""), "artist": s2.get("artist", "")})
+
+SEED = {"sets": [{"name": "SET", "songs": items}], "library": pool}
 
 body = io.open("/tmp/setlist/app_body.js", encoding="utf-8").read()
 out = "/* Setlist — Benny Thomas Band. Generated 2026-11-30. */\nconst SEED = " + \
@@ -121,6 +132,7 @@ io.open("/tmp/setlist/app.js", "w", encoding="utf-8").write(out)
 n_songs = sum(1 for s in items if s.get("kind") != "break")
 print("songs in one set:", n_songs, "| from his order:", len(ORDER), "| added from master:", added,
       "| breaks:", sum(1 for s in items if s.get("kind") == "break"))
+print("pool songs (available to add):", len(pool))
 print("app.js bytes:", len(out))
 print("no-artist songs:", sum(1 for s in items if s.get("kind") != "break" and not s.get("artist")))
 print("check artists:", [(s["title"], s["artist"]) for s in items if norm(s.get("title", "")) in ("everything i love", "rich", "cowboy")])

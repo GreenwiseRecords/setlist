@@ -161,7 +161,7 @@ function render() {
   $('#tabs').innerHTML = state.sets.map((s, i) => {
     const n = s.songs.filter(x => !isBreak(x));
     return `<button class="tab ${activeTab === i ? 'active' : ''}" data-tab="${i}">${esc(s.name)}<small>${n.filter(x => !x.skipped).length}/${n.length}</small></button>`;
-  }).join('') + `<button class="tab ${activeTab === 4 ? 'active' : ''}" data-tab="4">Removed<small>${removed}</small></button>`;
+  }).join('') + `<button class="tab ${activeTab === 4 ? 'active' : ''}" data-tab="4">Pool<small>${removed}</small></button>`;
 
   $('#main').innerHTML = activeTab === 4 ? renderLibrary() : renderSet(state.sets[activeTab], activeTab);
   updateUndoBtn();
@@ -235,7 +235,7 @@ function renderSet(set, si) {
 function libRowsHtml() {
   const q = libQuery.trim().toLowerCase();
   const items = state.library.filter(s => !q || (s.title || '').toLowerCase().includes(q) || (s.artist || '').toLowerCase().includes(q));
-  if (!items.length) return `<div class="empty-note">${state.library.length ? 'Nothing matches.' : 'Nothing removed yet. Chip a song out of the set and it lands here.'}</div>`;
+  if (!items.length) return `<div class="empty-note">${state.library.length ? 'Nothing matches.' : 'Nothing in the pool yet. Songs you chip out of the set land here too.'}</div>`;
   return items.map(song => {
     const realIdx = state.library.indexOf(song);
     return `<div class="song">
@@ -255,8 +255,8 @@ function libRowsHtml() {
 }
 
 function renderLibrary() {
-  return `<div class="setHead"><h2>Removed</h2><span class="n">${state.library.length} songs set aside</span></div>
-    <input class="field search" id="libSearch" placeholder="Search removed songs…" value="${esc(libQuery)}" autocomplete="off">
+  return `<div class="setHead"><h2>Song pool</h2><span class="n">${state.library.length} available to add</span></div>
+    <input class="field search" id="libSearch" placeholder="Search the pool…" value="${esc(libQuery)}" autocomplete="off">
     <div id="libRows">${libRowsHtml()}</div>`;
 }
 

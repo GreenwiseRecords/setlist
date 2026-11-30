@@ -1,0 +1,965 @@
+{
+ "new": [
+  {
+   "title": "Small Town Saturday Night",
+   "artist": "",
+   "notes": ""
+  },
+  {
+   "title": "Gunpowder & Lead",
+   "artist": "Miranda Lambert",
+   "notes": "KAYLA \u00b7 capo 4; Benny\u2019s E"
+  },
+  {
+   "title": "If You\u2019re Gonna Play in Texas",
+   "artist": "Alabama",
+   "notes": ""
+  },
+  {
+   "title": "Trouble",
+   "artist": "",
+   "notes": "G"
+  },
+  {
+   "title": "Take It Easy",
+   "artist": "",
+   "notes": ""
+  },
+  {
+   "title": "Chasin\u2019 That Neon Rainbow",
+   "artist": "",
+   "notes": ""
+  },
+  {
+   "title": "Kerosene",
+   "artist": "Miranda Lambert",
+   "notes": "KAYLA \u00b7 D"
+  },
+  {
+   "title": "Dance Her Home",
+   "artist": "Cody Johnson",
+   "notes": ""
+  },
+  {
+   "title": "Who\u2019s Your Daddy?",
+   "artist": "",
+   "notes": ""
+  },
+  {
+   "title": "Whose Bed Have Your Boots Been Under?",
+   "artist": "Shania Twain",
+   "notes": "KAYLA"
+  },
+  {
+   "title": "Bye Bye",
+   "artist": "Jo Dee Messina",
+   "notes": ""
+  },
+  {
+   "title": "Mama Tried",
+   "artist": "",
+   "notes": "D"
+  },
+  {
+   "title": "Long Hot Summer Day",
+   "artist": "Turnpike Troubadours",
+   "notes": ""
+  },
+  {
+   "title": "Here for the Party",
+   "artist": "Gretchen Wilson",
+   "notes": "KAYLA \u00b7 D"
+  },
+  {
+   "title": "Take Me Home, Country Roads",
+   "artist": "",
+   "notes": "A"
+  },
+  {
+   "title": "Valerie",
+   "artist": "Amy Winehouse",
+   "notes": "KAYLA"
+  },
+  {
+   "title": "Where the Wild Things Are",
+   "artist": "",
+   "notes": ""
+  },
+  {
+   "title": "Downtown",
+   "artist": "Lady A",
+   "notes": "KAYLA"
+  },
+  {
+   "title": "American Saturday Night",
+   "artist": "",
+   "notes": ""
+  },
+  {
+   "title": "Every Girl",
+   "artist": "Turnpike Troubadours",
+   "notes": ""
+  },
+  {
+   "title": "Down on the Farm",
+   "artist": "Tim McGraw",
+   "notes": ""
+  },
+  {
+   "title": "Red Solo Cup",
+   "artist": "",
+   "notes": ""
+  },
+  {
+   "title": "Keep Your Hands to Yourself",
+   "artist": "",
+   "notes": ""
+  },
+  {
+   "title": "She\u2019s Got It All",
+   "artist": "",
+   "notes": ""
+  },
+  {
+   "title": "Little Liza Jane",
+   "artist": "Vince Gill",
+   "notes": ""
+  },
+  {
+   "title": "Before the Devil Knows We\u2019re Dead",
+   "artist": "Turnpike Troubadours",
+   "notes": ""
+  },
+  {
+   "title": "Love Story",
+   "artist": "",
+   "notes": ""
+  },
+  {
+   "title": "Superstition",
+   "artist": "",
+   "notes": ""
+  },
+  {
+   "title": "Freight Train",
+   "artist": "Alan Jackson",
+   "notes": ""
+  },
+  {
+   "title": "Kiss Me in the Dark",
+   "artist": "Randy Rogers Band",
+   "notes": ""
+  },
+  {
+   "title": "It\u2019s Still Rock and Roll to Me",
+   "artist": "",
+   "notes": ""
+  },
+  {
+   "title": "Courtesy of the Red, White and Blue",
+   "artist": "",
+   "notes": ""
+  },
+  {
+   "title": "Universal Sound",
+   "artist": "Tyler Childers",
+   "notes": ""
+  },
+  {
+   "title": "Beer Never Broke My Heart",
+   "artist": "",
+   "notes": ""
+  },
+  {
+   "title": "Springsteen",
+   "artist": "",
+   "notes": ""
+  },
+  {
+   "title": "A Life Where We Work Out",
+   "artist": "Flatland Cavalry feat. Kaitlin Butts",
+   "notes": ""
+  },
+  {
+   "title": "Last Night",
+   "artist": "",
+   "notes": ""
+  },
+  {
+   "title": "Crazy Bitch",
+   "artist": "",
+   "notes": ""
+  },
+  {
+   "title": "Dicked Down in Dallas",
+   "artist": "",
+   "notes": ""
+  },
+  {
+   "title": "Horseback",
+   "artist": "Cody Johnson",
+   "notes": ""
+  },
+  {
+   "title": "Callin\u2019 Baton Rouge",
+   "artist": "",
+   "notes": ""
+  },
+  {
+   "title": "How Do You Like Me Now?!",
+   "artist": "",
+   "notes": ""
+  },
+  {
+   "title": "She Thinks My Tractor\u2019s Sexy",
+   "artist": "",
+   "notes": ""
+  },
+  {
+   "title": "Something Like That",
+   "artist": "Tim McGraw",
+   "notes": "E"
+  },
+  {
+   "title": "Beer for My Horses",
+   "artist": "",
+   "notes": ""
+  },
+  {
+   "title": "I Like It, I Love It",
+   "artist": "",
+   "notes": "C"
+  },
+  {
+   "title": "What Was I Thinkin\u2019",
+   "artist": "",
+   "notes": "E"
+  },
+  {
+   "title": "When It Rains It Pours",
+   "artist": "",
+   "notes": "G"
+  },
+  {
+   "title": "She\u2019s in Love with the Boy",
+   "artist": "",
+   "notes": "E"
+  },
+  {
+   "title": "Texas",
+   "artist": "",
+   "notes": "capo 5"
+  },
+  {
+   "title": "Dust on the Bottle",
+   "artist": "",
+   "notes": ""
+  },
+  {
+   "title": "Jolene",
+   "artist": "",
+   "notes": "A; alternate note: capo 5, A / C / G"
+  },
+  {
+   "title": "It\u2019s Five O\u2019Clock Somewhere",
+   "artist": "",
+   "notes": "D"
+  },
+  {
+   "title": "Ring of Fire",
+   "artist": "",
+   "notes": "G"
+  },
+  {
+   "title": "Brand New Man",
+   "artist": "",
+   "notes": "capo 1; C"
+  },
+  {
+   "title": "Fishin\u2019 in the Dark",
+   "artist": "",
+   "notes": "drop D"
+  },
+  {
+   "title": "Luckenbach, Texas",
+   "artist": "",
+   "notes": ""
+  },
+  {
+   "title": "Ain\u2019t Living Long Like This",
+   "artist": "Waylon Jennings",
+   "notes": ""
+  },
+  {
+   "title": "Only Daddy That\u2019ll Walk the Line",
+   "artist": "",
+   "notes": "E"
+  },
+  {
+   "title": "Mountain Music",
+   "artist": "",
+   "notes": ""
+  },
+  {
+   "title": "I Was on a Boat That Day",
+   "artist": "",
+   "notes": ""
+  },
+  {
+   "title": "Don\u2019t Rock the Jukebox",
+   "artist": "",
+   "notes": ""
+  },
+  {
+   "title": "Amarillo by Morning",
+   "artist": "",
+   "notes": "D"
+  },
+  {
+   "title": "Ten Rounds with Jose Cuervo",
+   "artist": "",
+   "notes": "D"
+  },
+  {
+   "title": "Me and My Kind",
+   "artist": "",
+   "notes": "D"
+  },
+  {
+   "title": "Whiskey Girl",
+   "artist": "",
+   "notes": ""
+  },
+  {
+   "title": "East Bound and Down",
+   "artist": "",
+   "notes": "intro: E / C / A / D"
+  },
+  {
+   "title": "7 Summers",
+   "artist": "",
+   "notes": "C"
+  },
+  {
+   "title": "Somewhere with You",
+   "artist": "",
+   "notes": "capo 5; D / Am / G"
+  },
+  {
+   "title": "I Don\u2019t Even Know Your Name",
+   "artist": "",
+   "notes": "E"
+  },
+  {
+   "title": "On the Road Again",
+   "artist": "",
+   "notes": "E"
+  },
+  {
+   "title": "Thank God I\u2019m a Country Boy \u2192 Take Me Home, Country Roads",
+   "artist": "",
+   "notes": "A"
+  },
+  {
+   "title": "Some Beach",
+   "artist": "",
+   "notes": "capo 2; D"
+  },
+  {
+   "title": "Cadillac Ranch",
+   "artist": "Chris LeDoux",
+   "notes": ""
+  },
+  {
+   "title": "I\u2019m from the Country",
+   "artist": "Tracy Byrd",
+   "notes": "D; drop D"
+  },
+  {
+   "title": "Starting Over",
+   "artist": "",
+   "notes": ""
+  },
+  {
+   "title": "When the Sun Goes Down",
+   "artist": "",
+   "notes": ""
+  },
+  {
+   "title": "Highway 40 Blues",
+   "artist": "",
+   "notes": "F# / B / E"
+  },
+  {
+   "title": "Honky Tonk Badonkadonk",
+   "artist": "",
+   "notes": ""
+  },
+  {
+   "title": "Play Something Country",
+   "artist": "",
+   "notes": "drop D"
+  },
+  {
+   "title": "Gettin\u2019 Gone",
+   "artist": "",
+   "notes": "D"
+  },
+  {
+   "title": "God Blessed Texas",
+   "artist": "",
+   "notes": ""
+  },
+  {
+   "title": "Play It Again",
+   "artist": "",
+   "notes": ""
+  },
+  {
+   "title": "Fast Cars and Freedom",
+   "artist": "",
+   "notes": ""
+  },
+  {
+   "title": "Little Red Wagon",
+   "artist": "",
+   "notes": "capo 2; E / A / B"
+  },
+  {
+   "title": "Nine Ball",
+   "artist": "Zach Bryan",
+   "notes": ""
+  },
+  {
+   "title": "Oklahoma Smokeshow",
+   "artist": "Zach Bryan",
+   "notes": ""
+  },
+  {
+   "title": "Open the Gate",
+   "artist": "Zach Bryan",
+   "notes": "E / C / G / D; chorus: C"
+  },
+  {
+   "title": "Bury My Bones",
+   "artist": "",
+   "notes": "E / G / D / E; bridge: C"
+  },
+  {
+   "title": "I Feel Lucky",
+   "artist": "Mary Chapin Carpenter",
+   "notes": ""
+  },
+  {
+   "title": "Up All Night",
+   "artist": "Jon Pardi",
+   "notes": ""
+  },
+  {
+   "title": "John Cougar, John Deere, John 3:16",
+   "artist": "",
+   "notes": "C / G / A / F"
+  },
+  {
+   "title": "Night Train",
+   "artist": "Jason Aldean",
+   "notes": ""
+  },
+  {
+   "title": "Fire on the Mountain",
+   "artist": "",
+   "notes": ""
+  },
+  {
+   "title": "I\u2019m Not Pretty",
+   "artist": "",
+   "notes": "capo 2; A / C# / B / E"
+  },
+  {
+   "title": "Hippies and Cowboys",
+   "artist": "",
+   "notes": ""
+  },
+  {
+   "title": "Barefoot Blue Jean Night",
+   "artist": "",
+   "notes": "E / B / A / B"
+  },
+  {
+   "title": "Cold",
+   "artist": "Chris Stapleton",
+   "notes": ""
+  },
+  {
+   "title": "Thinkin\u2019 Bout Me",
+   "artist": "Morgan Wallen",
+   "notes": ""
+  },
+  {
+   "title": "Up Down",
+   "artist": "Morgan Wallen",
+   "notes": ""
+  },
+  {
+   "title": "Whiskey Glasses",
+   "artist": "Morgan Wallen",
+   "notes": ""
+  },
+  {
+   "title": "You May Be Right",
+   "artist": "",
+   "notes": ""
+  },
+  {
+   "title": "Dancing in the Dark",
+   "artist": "",
+   "notes": ""
+  },
+  {
+   "title": "You Can Call Me Al",
+   "artist": "",
+   "notes": ""
+  },
+  {
+   "title": "Don\u2019t Look Back in Anger",
+   "artist": "Oasis",
+   "notes": ""
+  },
+  {
+   "title": "Free Bird",
+   "artist": "",
+   "notes": "G"
+  },
+  {
+   "title": "MMMBop",
+   "artist": "",
+   "notes": "G / D / C / D"
+  },
+  {
+   "title": "The Middle",
+   "artist": "",
+   "notes": ""
+  },
+  {
+   "title": "All the Small Things",
+   "artist": "",
+   "notes": "C / F / G"
+  },
+  {
+   "title": "Hard to Handle",
+   "artist": "",
+   "notes": ""
+  },
+  {
+   "title": "Love Me Do",
+   "artist": "",
+   "notes": ""
+  },
+  {
+   "title": "Edge of Seventeen",
+   "artist": "",
+   "notes": "Stevie Nicks"
+  },
+  {
+   "title": "Pi\u00f1a Coladas",
+   "artist": "F; confirm intended song",
+   "notes": ""
+  },
+  {
+   "title": "Girls Just Want to Have Fun",
+   "artist": "",
+   "notes": ""
+  },
+  {
+   "title": "Long Train Runnin\u2019",
+   "artist": "The Doobie Brothers",
+   "notes": ""
+  },
+  {
+   "title": "Bust a Move",
+   "artist": "",
+   "notes": ""
+  },
+  {
+   "title": "Like a G6",
+   "artist": "",
+   "notes": ""
+  },
+  {
+   "title": "Ms. Jackson",
+   "artist": "",
+   "notes": "F / G / A / G"
+  },
+  {
+   "title": "The Humpty Dance",
+   "artist": "",
+   "notes": "D#; slide to A#"
+  },
+  {
+   "title": "Big Booty Hoes",
+   "artist": "",
+   "notes": "B; play high on A string"
+  },
+  {
+   "title": "It\u2019s Tricky",
+   "artist": "",
+   "notes": "E"
+  },
+  {
+   "title": "In Da Club",
+   "artist": "",
+   "notes": "bass: B / C#; F# / E; F# / G#"
+  },
+  {
+   "title": "Blow the Whistle",
+   "artist": "confirm",
+   "notes": "clean; C# / E"
+  },
+  {
+   "title": "Shoop",
+   "artist": "",
+   "notes": ""
+  },
+  {
+   "title": "No Diggity",
+   "artist": "",
+   "notes": ""
+  },
+  {
+   "title": "Just a Friend",
+   "artist": "",
+   "notes": ""
+  },
+  {
+   "title": "Got Your Money",
+   "artist": "chorus only",
+   "notes": ""
+  },
+  {
+   "title": "So What\u2019cha Want",
+   "artist": "",
+   "notes": ""
+  },
+  {
+   "title": "Gin and Juice",
+   "artist": "",
+   "notes": ""
+  },
+  {
+   "title": "Jump Around",
+   "artist": "",
+   "notes": ""
+  },
+  {
+   "title": "Fireball",
+   "artist": "",
+   "notes": ""
+  },
+  {
+   "title": "Hey Ma",
+   "artist": "",
+   "notes": ""
+  },
+  {
+   "title": "I Get Around",
+   "artist": "",
+   "notes": ""
+  },
+  {
+   "title": "I Like It",
+   "artist": "Cardi B",
+   "notes": ""
+  },
+  {
+   "title": "American Boy",
+   "artist": "Estelle feat. Kanye West",
+   "notes": ""
+  },
+  {
+   "title": "Umbrella",
+   "artist": "Rihanna",
+   "notes": ""
+  },
+  {
+   "title": "Goodbye Earl \u2192 All the Small Things",
+   "artist": "",
+   "notes": ""
+  },
+  {
+   "title": "I\u2019m in a Hurry (And Don\u2019t Know Why) \u2192 Don\u2019t Stop",
+   "artist": "",
+   "notes": ""
+  },
+  {
+   "title": "Chattahoochee \u2192 Louisiana Saturday Night",
+   "artist": "",
+   "notes": ""
+  },
+  {
+   "title": "All Summer Long \u2192 Dirt on My Boots \u2192 Sweet Home Alabama",
+   "artist": "",
+   "notes": "D"
+  },
+  {
+   "title": "Born on the Bayou / CCR medley",
+   "artist": "",
+   "notes": "E"
+  },
+  {
+   "title": "CCR / Johnny Cash medley",
+   "artist": "",
+   "notes": "E"
+  },
+  {
+   "title": "Medley in G: Keep Me in Mind \u2192 Heaven \u2192 Santa Monica \u2192 Undone (The Sweater Song) \u2192 Beverly Hills",
+   "artist": "",
+   "notes": ""
+  },
+  {
+   "title": "Watermelon Moonshine",
+   "artist": "",
+   "notes": "Stevie; C#; capo 2; C / A / F / G; bridge: A# / F / C"
+  },
+  {
+   "title": "Last Name",
+   "artist": "Carrie Underwood",
+   "notes": "STEVIE"
+  },
+  {
+   "title": "Undo It",
+   "artist": "Carrie Underwood",
+   "notes": "STEVIE"
+  },
+  {
+   "title": "Things a Man Oughta Know",
+   "artist": "Lainey Wilson",
+   "notes": "STEVIE"
+  },
+  {
+   "title": "Old Time Rock & Roll",
+   "artist": "Bob Seger",
+   "notes": "STEVIE"
+  },
+  {
+   "title": "Cowboy Take Me Away",
+   "artist": "",
+   "notes": "Stevie; capo 5; C"
+  },
+  {
+   "title": "Heart Like a Truck",
+   "artist": "",
+   "notes": "Stevie; A; capo 3"
+  },
+  {
+   "title": "Tennessee Orange",
+   "artist": "",
+   "notes": "Stevie; capo 2; G"
+  },
+  {
+   "title": "Stone",
+   "artist": "Whiskey Myers",
+   "notes": "Lily and Ben; band-break song"
+  },
+  {
+   "title": "Birthday Song",
+   "artist": "",
+   "notes": "G"
+  }
+ ],
+ "updated": [
+  [
+   "Drink in My Hand",
+   "pool",
+   "(keeps)",
+   "capo 4; Ben\u2019s A"
+  ],
+  [
+   "Any Man of Mine",
+   "set",
+   "Shania Twain",
+   "KAYLA \u00b7 G / D / G"
+  ],
+  [
+   "Redneck Woman",
+   "set",
+   "Gretchen Wilson",
+   "KAYLA \u00b7 F#"
+  ],
+  [
+   "Tequila Makes Her Clothes Fall Off",
+   "set",
+   "(keeps)",
+   "D"
+  ],
+  [
+   "Before He Cheats",
+   "set",
+   "Carrie Underwood",
+   "KAYLA \u00b7 F#"
+  ],
+  [
+   "Country Squire",
+   "pool",
+   "Tyler Childers",
+   ""
+  ],
+  [
+   "The Devil Went Down to Georgia",
+   "pool",
+   "(keeps)",
+   "D; fiddle required"
+  ],
+  [
+   "Copperhead Road",
+   "set",
+   "(keeps)",
+   "D"
+  ],
+  [
+   "Everything I Love",
+   "set",
+   "(keeps)",
+   "A"
+  ],
+  [
+   "Guitars, Cadillacs",
+   "set",
+   "(keeps)",
+   "A"
+  ],
+  [
+   "Dixieland Delight",
+   "set",
+   "(keeps)",
+   "G"
+  ],
+  [
+   "Bottoms Up",
+   "pool",
+   "Brantley Gilbert",
+   "E / C / D"
+  ],
+  [
+   "Country Girl",
+   "set",
+   "(keeps)",
+   "E"
+  ],
+  [
+   "Daddy\u2019s at the Bar",
+   "set",
+   "(keeps)",
+   "original"
+  ],
+  [
+   "Big River",
+   "pool",
+   "Johnny Cash",
+   "E"
+  ],
+  [
+   "Hurts So Good",
+   "pool",
+   "(keeps)",
+   "E"
+  ],
+  [
+   "Cherry Bomb",
+   "pool",
+   "G / A; additional note: \u201cE B A C onto\u201d",
+   "confirm"
+  ],
+  [
+   "Summer of \u201969",
+   "pool",
+   "(keeps)",
+   "D"
+  ],
+  [
+   "Shallow",
+   "set",
+   "Lady Gaga",
+   "E / D / G; chorus: A / D / G / E; bridge: Bm / D / A / confirm"
+  ],
+  [
+   "Blister in the Sun",
+   "pool",
+   "(keeps)",
+   "G"
+  ],
+  [
+   "Sweet Caroline",
+   "pool",
+   "(keeps)",
+   "B"
+  ],
+  [
+   "All the Pretty Girls",
+   "pool",
+   "Kenny Chesney",
+   "capo 5; G / D / A / Bm"
+  ]
+ ],
+ "ambiguous": [
+  {
+   "title": "Thank God I\u2019m a Country Boy \u2192 Take Me Home, Country Roads",
+   "artist": "",
+   "notes": "A"
+  },
+  {
+   "title": "Cherry Bomb",
+   "artist": "G / A; additional note: \u201cE B A C onto\u201d",
+   "notes": "confirm"
+  },
+  {
+   "title": "Shallow",
+   "artist": "Lady Gaga",
+   "notes": "E / D / G; chorus: A / D / G / E; bridge: Bm / D / A / confirm"
+  },
+  {
+   "title": "Pi\u00f1a Coladas",
+   "artist": "F; confirm intended song",
+   "notes": ""
+  },
+  {
+   "title": "Blow the Whistle",
+   "artist": "confirm",
+   "notes": "clean; C# / E"
+  },
+  {
+   "title": "Goodbye Earl \u2192 All the Small Things",
+   "artist": "",
+   "notes": ""
+  },
+  {
+   "title": "I\u2019m in a Hurry (And Don\u2019t Know Why) \u2192 Don\u2019t Stop",
+   "artist": "",
+   "notes": ""
+  },
+  {
+   "title": "Chattahoochee \u2192 Louisiana Saturday Night",
+   "artist": "",
+   "notes": ""
+  },
+  {
+   "title": "All Summer Long \u2192 Dirt on My Boots \u2192 Sweet Home Alabama",
+   "artist": "",
+   "notes": "D"
+  },
+  {
+   "title": "Born on the Bayou / CCR medley",
+   "artist": "",
+   "notes": "E"
+  },
+  {
+   "title": "CCR / Johnny Cash medley",
+   "artist": "",
+   "notes": "E"
+  },
+  {
+   "title": "Medley in G: Keep Me in Mind \u2192 Heaven \u2192 Santa Monica \u2192 Undone (The Sweater Song) \u2192 Beverly Hills",
+   "artist": "",
+   "notes": ""
+  }
+ ]
+}
