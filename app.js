@@ -94,6 +94,7 @@ const SEED = {
 
 /* ---------- utils ---------- */
 const uid = () => Math.random().toString(36).slice(2, 10);
+const songCount = st => (st && st.sets ? st.sets.reduce((n, x) => n + ((x.songs || []).length), 0) : 0);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const $ = sel => document.querySelector(sel);
 const isView = new URLSearchParams(location.search).get('v') === '1';
@@ -138,6 +139,7 @@ function schedulePush() {
 }
 
 async function pushRemote() {
+  if (songCount(state) === 0) return;   // never broadcast an empty setlist
   try {
     state.ts = Date.now();
     const body = JSON.stringify({ app: APP, ts: state.ts, state });
@@ -383,7 +385,8 @@ function openShare() {
     <div class="row2">
       <button class="pick" data-do="copyBand" style="justify-content:center">Copy band link</button>
       <button class="pick" data-do="copyEdit" style="justify-content:center">Copy edit link</button>
-    </div>`);
+    </div>
+    <button class="pick" data-do="restore" style="justify-content:center;margin-top:10px;color:#e0674a">⟲ Restore the original setlist</button>`);
 }
 
 function copyText(txt) {
@@ -431,6 +434,14 @@ document.addEventListener('click', e => {
       closeSheet(); save(); render(); flash('Added');
     } else if (d === 'copyBand') { copyText(location.origin + location.pathname + '?v=1'); }
     else if (d === 'copyEdit') { copyText(location.origin + location.pathname); }
+    else if (d === 'restore') {
+      if (confirm('Put back the original four sets and replacement list? Your current list will be replaced.')) {
+        snapshot();
+        state = seedState();
+        state.ts = Date.now();
+        closeSheet(); save(); render(); flash('Original setlist restored');
+      }
+    }
     return;
   }
 
@@ -452,10 +463,14 @@ document.addEventListener('keydown', e => {
 (async function boot() {
   if (isView) document.body.classList.add('viewonly');
   loadLocal();
+
+  // self-heal: an empty local state is never legitimate — put the seed back
+  if (songCount(state) === 0) state = seedState();
   render();
 
   const remote = await pullRemote();
-  if (remote && (remote.ts || 0) > (state.ts || 0)) {
+  // only ever adopt a remote list that actually has songs in it
+  if (remote && songCount(remote.state) > 0 && (remote.ts || 0) > (state.ts || 0)) {
     state = remote.state;
     render();
     flash('Synced');
@@ -464,10 +479,10 @@ document.addEventListener('keydown', e => {
   if (isView) {
     setInterval(async () => {
       const r = await pullRemote();
-      if (r && (r.ts || 0) > (state.ts || 0)) { state = r.state; render(); }
+      if (r && songCount(r.state) > 0 && (r.ts || 0) > (state.ts || 0)) { state = r.state; render(); }
     }, 15000);
   } else {
     updateUndoBtn();
-    if (!localStorage.getItem(LS_KEY)) save();   // publish the seed once
+    save();   // persist whatever we ended up with (seed or synced) and publish it
   }
 })();
