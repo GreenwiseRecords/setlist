@@ -10,6 +10,7 @@ const LS_KEY = ['btsetlist', 'v5'].join(':');
 const APP = 'btsetlist';
 const SUGGEST_TOPIC = 'btband-setlist-sugg-4c81bd';
 const SUGG_KEY = 'btsetlist-sugg-v1';
+const SEED_FLAG = 'btsetlist-poolseed-v1';
 
 /* ---------- utils ---------- */
 const uid = () => Math.random().toString(36).slice(2, 10);
@@ -30,6 +31,13 @@ const ugUrl = s => 'https://www.ultimate-guitar.com/search.php?search_type=title
   encodeURIComponent((s.title || '') + ' ' + (s.artist || '') + ' chords');
 const ytUrl = s => 'https://www.youtube.com/results?search_query=' +
   encodeURIComponent(((s.artist || '') + ' ' + (s.title || '') + ' cover').trim());
+
+function seedPoolInto(current) {
+  // union the shipped master pool into whatever he already has, without touching his set
+  const have = new Set(current.map(x => nrm(x.title)));
+  const add = (SEED.library || []).filter(x => !have.has(nrm(x.title)));
+  return { list: current.concat(add.map(x => ({ id: uid(), title: x.title, notes: x.notes || '', artist: x.artist || '', from: '' }))), added: add.length };
+}
 
 function seedState() {
   return {
@@ -495,7 +503,8 @@ function openShare() {
     <div class="row2" style="margin-top:8px">
       <button class="pick" data-do="view" style="justify-content:center">Open band view</button>
     </div>
-    <button class="pick" data-do="restore" style="justify-content:center;margin-top:10px;color:#e0674a">⟲ Restore the starter list</button>`);
+    <button class="pick" data-do="seedpool" style="justify-content:center;margin-top:10px">＋ Add new songs to the pool</button>
+    <button class="pick" data-do="restore" style="justify-content:center;margin-top:8px;color:#e0674a">⟲ Restore the starter list</button>`);
 }
 
 function copyText(txt) {
@@ -562,6 +571,13 @@ document.addEventListener('click', e => {
     else if (d === 'copyBand') { copyText(location.origin + location.pathname + '?v=1'); }
     else if (d === 'copyEdit') { copyText(location.origin + location.pathname); }
     else if (d === 'view') { location.href = location.pathname + '?v=1'; }
+    else if (d === 'seedpool') {
+      const r = seedPoolInto(state.library || []);
+      if (!r.added) { flash('Pool is already up to date'); return; }
+      snapshot(); state.library = r.list;
+      closeSheet(); save(); render();
+      flash(r.added + ' songs added to the pool');
+    }
     else if (d === 'restore') {
       if (confirm('Put back the starter set with every song? This replaces your current list.')) {
         snapshot(); state = seedState(); state.ts = Date.now();
@@ -617,6 +633,18 @@ document.addEventListener('keydown', e => {
   loadLocal();
   loadSugg();
   if (songCount(state) === 0) state = seedState();
+
+  if (!isView) {
+    try {
+      if (!localStorage.getItem(SEED_FLAG)) {
+        const r = seedPoolInto(state.library || []);
+        state.library = r.list;
+        localStorage.setItem(SEED_FLAG, String(Date.now()));
+        if (r.added) flash(r.added + ' songs added to the pool');
+        save();
+      }
+    } catch (e) { }
+  }
   render();
 
   const remote = await pullRemote();
