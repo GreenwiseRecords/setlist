@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#11100f">
+<title>Setlist — Benny Thomas Band</title>
+<style>
+  :root{
+    --bg:#11100f; --panel:#1c1a18; --panel2:#242120; --line:#332e2a;
+    --ink:#f6f2ec; --dim:#a9a09a; --accent:#e0a33e; --good:#6fbf73; --bad:#e0674a;
+    --title: clamp(19px, 5.4vw, 27px); --note: clamp(14px, 3.6vw, 17px);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  body{padding-bottom:env(safe-area-inset-bottom)}
+  header{position:sticky;top:0;z-index:20;background:rgba(17,16,15,.97);
+    backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .hrow{display:flex;align-items:center;gap:10px;padding:10px 12px 6px}
+  .brand{font-weight:800;letter-spacing:.4px;font-size:15px;color:var(--ink)}
+  .brand span{color:var(--accent)}
+  .spacer{flex:1}
+  .chip{font-size:12px;color:var(--dim);border:1px solid var(--line);border-radius:999px;padding:5px 10px;background:var(--panel)}
+  .chip.on{color:#191512;background:var(--accent);border-color:var(--accent);font-weight:700}
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+  .tabs{display:flex;gap:6px;overflow-x:auto;padding:6px 12px 10px;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{flex:0 0 auto;padding:9px 14px;border-radius:11px;background:var(--panel);border:1px solid var(--line);
+    font-size:14px;font-weight:700;color:var(--dim);white-space:nowrap}
+  .tab small{font-weight:600;opacity:.65;margin-left:6px;font-size:11px}
+  .tab.active{background:var(--accent);color:#191512;border-color:var(--accent)}
+  .tab.active small{opacity:.7}
+  main{padding:8px 10px 90px;max-width:820px;margin:0 auto}
+  .setHead{display:flex;align-items:baseline;gap:8px;margin:14px 4px 8px}
+  .setHead h2{margin:0;font-size:13px;letter-spacing:1.6px;color:var(--accent);text-transform:uppercase}
+  .setHead .n{font-size:12px;color:var(--dim)}
+  .song{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);
+    border-radius:13px;padding:11px 12px;margin-bottom:7px}
+  .song.skipped{opacity:.42}
+  .song.skipped .t{text-decoration:line-through;text-decoration-thickness:2px}
+  .song .num{width:22px;flex:0 0 22px;text-align:right;color:var(--dim);font-size:12px;font-variant-numeric:tabular-nums}
+  .song .body{flex:1;min-width:0}
+  .song .t{font-size:var(--title);font-weight:750;line-height:1.15;letter-spacing:-.2px}
+  .song .k{display:inline-block;margin-top:4px;font-size:var(--note);color:var(--accent);font-weight:650;
+    letter-spacing:.2px;word-break:break-word}
+  .song .k.empty{color:#5c5751;font-weight:500}
+  .ops{display:flex;gap:2px;align-items:center;flex-wrap:wrap;justify-content:flex-end;max-width:150px}
+  .op{width:34px;height:34px;border-radius:9px;background:var(--panel2);border:1px solid var(--line);
+    display:grid;place-items:center;font-size:15px;color:var(--dim)}
+  .op:active{background:#332e2a;color:var(--ink)}
+  .op.warn{color:#e0a33e}
+  .op.danger{color:var(--bad)}
+  .empty-note{color:var(--dim);font-size:14px;padding:16px 6px}
+  .addbtn{width:100%;margin:8px 0 4px;padding:13px;border-radius:12px;border:1px dashed #443c34;
+    color:var(--dim);font-weight:700;font-size:14px;background:transparent}
+  .bar{position:fixed;left:0;right:0;bottom:0;z-index:25;display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));
+    background:rgba(17,16,15,.97);border-top:1px solid var(--line);backdrop-filter:blur(10px)}
+  .bar button{flex:1;padding:12px;border-radius:11px;background:var(--panel);border:1px solid var(--line);font-weight:700;font-size:14px}
+  .bar button:disabled{opacity:.35}
+  .bar .primary{background:var(--accent);color:#191512;border-color:var(--accent)}
+  .sheet{position:fixed;inset:0;z-index:50;display:none}
+  .sheet.open{display:block}
+  .sheet .scrim{position:absolute;inset:0;background:rgba(0,0,0,.6)}
+  .sheet .card{position:absolute;left:0;right:0;bottom:0;max-height:82vh;overflow:auto;background:var(--panel);
+    border-radius:18px 18px 0 0;padding:14px 14px calc(20px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+  .sheet h3{margin:2px 4px 10px;font-size:15px;letter-spacing:.4px;color:var(--ink)}
+  .sheet .sub{color:var(--dim);font-size:13px;margin:0 4px 12px}
+  .pick{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:12px;border-radius:11px;
+    background:var(--panel2);border:1px solid var(--line);margin-bottom:6px}
+  .pick .t{font-weight:700;font-size:16px;line-height:1.2}
+  .pick .k{font-size:13px;color:var(--accent);margin-top:2px}
+  .pick .tag{font-size:11px;color:var(--dim);margin-left:auto;white-space:nowrap}
+  .field{width:100%;padding:13px;border-radius:11px;background:var(--panel2);border:1px solid var(--line);
+    color:var(--ink);font-size:16px;margin-bottom:9px}
+  label.lbl{display:block;font-size:12px;color:var(--dim);margin:0 4px 5px;letter-spacing:.6px;text-transform:uppercase}
+  .row2{display:flex;gap:8px}
+  .row2>*{flex:1}
+  .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:86px;z-index:60;background:#2b2724;
+    border:1px solid var(--line);color:var(--ink);padding:11px 16px;border-radius:999px;font-size:14px;
+    opacity:0;pointer-events:none;transition:opacity .2s}
+  .toast.show{opacity:1}
+  .viewonly .ops,.viewonly .addbtn,.viewonly .bar,.viewonly .editable{display:none !important}
+  .viewonly .song{padding:14px 14px}
+  .viewonly{--title: clamp(21px, 6vw, 30px)}
+  .libtag{font-size:11px;color:var(--dim);margin-left:8px}
+</style>
+</head>
+<body>
+<header>
+  <div class="hrow">
+    <div class="brand">BENNY <span>THOMAS</span> BAND</div>
+    <div class="spacer"></div>
+    <button class="chip" id="undoBtn" title="Undo">↶ Undo</button>
+    <button class="chip" id="shareBtn">Share</button>
+  </div>
+  <div class="tabs" id="tabs"></div>
+</header>
+<main id="main"></main>
+<div class="bar" id="bar">
+  <button id="addSetBtn">+ Song</button>
+  <button id="libBtn">Library</button>
+  <button class="primary" id="viewBtn">Band view</button>
+</div>
+
+<div class="sheet" id="sheet"><div class="scrim" data-close></div><div class="card" id="sheetCard"></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
