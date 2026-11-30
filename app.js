@@ -160,7 +160,6 @@ async function pullRemote() {
         const m = JSON.parse(line);
         if (m.event !== 'message' || !m.message) return;
         const d = JSON.parse(m.message);
-        if (d && d.app === APP && d.state && d.sets !== undefined) { }
         if (d && d.app === APP && d.state && d.state.sets) {
           if (!best || (d.ts || 0) > (best.ts || 0)) best = d;
         }
