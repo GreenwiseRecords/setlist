@@ -4,12 +4,12 @@ const fs = require('fs'), vm = require('vm');
 const store = {};
 const elStub = () => ({
   innerHTML: '', textContent: '', value: '', disabled: false, dataset: {},
-  classList: { add() {}, remove() {}, contains() { return false; } },
+  classList: { add() {}, remove() {}, contains() { return false; }, toggle() {} },
   addEventListener() {}, focus() {}, select() {}, remove() {}, closest() { return null; },
 });
 const nodes = {};
 globalThis.document = {
-  body: { classList: { add() {}, remove() {}, contains() { return false; } }, appendChild() {} },
+  body: { classList: { add() {}, remove() {}, contains() { return false; }, toggle() {} }, appendChild() {} },
   addEventListener() {},
   querySelector(sel) { return (nodes[sel] = nodes[sel] || elStub()); },
   querySelectorAll() { return []; },
@@ -112,11 +112,25 @@ const numAfterBreak = (() => {
 })();
 check('break sits after song 5', numAfterBreak === 5, 'after song ' + numAfterBreak);
 
+console.log('\n--- band suggestions ---');
+const setLenBefore = songRows(main());
+suggestions = [{ mid: 'm1', name: 'Dusty', title: 'Neon Moon', artist: 'Brooks & Dunn', note: 'key of A', ts: Date.now() }];
+acceptSuggestion(0);
+render();
+check('accepted suggestion lands in the set', songRows(main()) === setLenBefore + 1, songRows(main()));
+check('accepted song carries its artist', /Neon Moon[\s\S]{0,200}Brooks &amp; Dunn/.test(main()));
+check('accepted song carries the note as key', /Neon Moon[\s\S]{0,120}key of A/.test(main()));
+check('suggestion cleared from the queue', suggestions.length === 0);
+suggestions = [{ mid: 'm2', name: 'Ry', title: 'Some Song', artist: '', note: '', ts: Date.now() }];
+dismissSuggestion(0);
+check('dismissed suggestion is dropped', suggestions.length === 0);
+
 console.log('\n--- persistence ---');
 check('state saved under the versioned key', !!store['btsetlist:v5'], Object.keys(store).join(','));
 const saved = JSON.parse(store['btsetlist:v5']);
 check('saved state keeps one set', saved.sets.length === 1);
-check('saved state keeps its songs', saved.sets[0].songs.filter(x => x.kind !== 'break').length === 164, saved.sets[0].songs.filter(x => x.kind !== 'break').length);
+const expectedSongs = songRows(main());
+check('saved state matches what is on screen', saved.sets[0].songs.filter(x => x.kind !== 'break').length === expectedSongs, saved.sets[0].songs.filter(x => x.kind !== 'break').length + ' vs ' + expectedSongs);
 
 console.log('\n--- undo unwinds all the way back ---');
 let g = 0; while (g++ < 60) undo();

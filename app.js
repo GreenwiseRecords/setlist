@@ -8,6 +8,8 @@ const SEED = {"sets":[{"name":"SET","songs":[{"title":"Amos Moses","notes":"A bd
 const TOPIC = 'btband-setlist-v3-9d2f81';
 const LS_KEY = ['btsetlist', 'v5'].join(':');
 const APP = 'btsetlist';
+const SUGGEST_TOPIC = 'btband-setlist-sugg-4c81bd';
+const SUGG_KEY = 'btsetlist-sugg-v1';
 
 /* ---------- utils ---------- */
 const uid = () => Math.random().toString(36).slice(2, 10);
@@ -41,6 +43,41 @@ let history = [];
 let activeTab = 0;
 let libQuery = '';
 let setQuery = '';
+let suggestions = [];
+
+function loadSugg() {
+  try { suggestions = JSON.parse(localStorage.getItem(SUGG_KEY) || '[]') || []; }
+  catch (e) { suggestions = []; }
+}
+function saveSugg() {
+  try { localStorage.setItem(SUGG_KEY, JSON.stringify(suggestions)); } catch (e) { }
+}
+function suggBadge() {
+  const b = $('#suggCount');
+  if (b) b.textContent = suggestions.length ? String(suggestions.length) : '';
+  const btn = $('#suggBtn');
+  if (btn) btn.classList.toggle('on', suggestions.length > 0);
+}
+
+async function pollSuggestions() {
+  try {
+    const r = await fetch('https://ntfy.sh/' + SUGGEST_TOPIC + '/json?poll=1&since=all', { cache: 'no-store' });
+    if (!r.ok) return;
+    const txt = await r.text();
+    let changed = false;
+    for (const line of txt.split('\n')) {
+      if (!line.trim()) continue;
+      let m; try { m = JSON.parse(line); } catch (e) { continue; }
+      if (m.event !== 'message' || !m.message) continue;
+      let d; try { d = JSON.parse(m.message); } catch (e) { continue; }
+      if (!d || d.k !== 'sugg') continue;
+      if (suggestions.some(x => x.mid === m.id)) continue;
+      suggestions.unshift({ mid: m.id, name: d.name || '', title: d.title || '', artist: d.artist || '', note: d.note || '', ts: d.ts || m.time });
+      changed = true;
+    }
+    if (changed) { saveSugg(); suggBadge(); flash(suggestions.length + ' song suggestion' + (suggestions.length === 1 ? '' : 's')); }
+  } catch (e) { }
+}
 
 function loadLocal() {
   try {
@@ -367,6 +404,64 @@ function doPutBack(setIdx) {
   closeSheet(); save(); render(); flash('Back in the set');
 }
 
+function openSuggest() {
+  openSheet(`<h3>Suggest a song</h3>
+    <p class="sub">Goes straight to Benny — he decides whether it makes the set.</p>
+    <label class="lbl">Song</label>
+    <input class="field" id="sTitle" placeholder="Song title" autocapitalize="words">
+    <label class="lbl">Artist</label>
+    <input class="field" id="sArtist" placeholder="Who plays it" autocapitalize="words">
+    <label class="lbl">Your name</label>
+    <input class="field" id="sName" placeholder="So he knows who asked" autocapitalize="words">
+    <label class="lbl">Note (optional)</label>
+    <input class="field" id="sNote" placeholder="e.g. key of A, or why it fits">
+    <div class="row2"><button class="pick" data-do="sendSugg" style="justify-content:center">Send suggestion</button>
+    <button class="pick" data-close style="justify-content:center">Cancel</button></div>`);
+  setTimeout(() => { const f = $('#sTitle'); if (f) f.focus(); }, 60);
+}
+
+async function sendSuggestion() {
+  const title = ($('#sTitle') ? $('#sTitle').value : '').trim();
+  const artist = ($('#sArtist') ? $('#sArtist').value : '').trim();
+  const name = ($('#sName') ? $('#sName').value : '').trim();
+  const note = ($('#sNote') ? $('#sNote').value : '').trim();
+  if (!title) { flash('Song title required'); return; }
+  const body = JSON.stringify({ k: 'sugg', title, artist, name, note, ts: Date.now() });
+  try {
+    await fetch('https://ntfy.sh/' + SUGGEST_TOPIC, { method: 'POST', headers: { 'Cache': 'yes' }, body });
+    closeSheet(); flash('Sent — thanks!');
+  } catch (e) { flash('Could not send, try again'); }
+}
+
+function openSuggList() {
+  const rows = suggestions.length ? suggestions.map((x, i) => `
+      <div class="pick" style="align-items:flex-start;flex-direction:column;gap:2px">
+        <span class="t">${esc(x.title)}${x.artist ? ' <span style="font-weight:500;color:var(--dim)">— ' + esc(x.artist) + '</span>' : ''}</span>
+        ${x.note ? `<span class="k">${esc(x.note)}</span>` : ''}
+        <span class="tag">${x.name ? esc(x.name) : 'band'} · ${new Date(x.ts || Date.now()).toLocaleDateString()}</span>
+        <div class="row2" style="width:100%;margin-top:8px">
+          <button class="pick" data-sugg-accept="${i}" style="justify-content:center">Add to set</button>
+          <button class="pick" data-sugg-drop="${i}" style="justify-content:center">Dismiss</button>
+        </div>
+      </div>`).join('') : '<div class="empty-note">No suggestions yet.</div>';
+  openSheet(`<h3>Band suggestions</h3><p class="sub">Adding puts the song at the end of the set with its artist.</p>${rows}`);
+}
+
+function acceptSuggestion(i) {
+  const s2 = suggestions[i];
+  if (!s2) return;
+  snapshot();
+  curSet().songs.push({ id: uid(), title: s2.title, notes: s2.note || '', artist: s2.artist || '', skipped: false });
+  suggestions.splice(i, 1);
+  saveSugg(); closeSheet(); save(); render(); suggBadge();
+  flash('Added ' + s2.title);
+}
+
+function dismissSuggestion(i) {
+  suggestions.splice(i, 1);
+  saveSugg(); closeSheet(); save(); render(); suggBadge();
+}
+
 function openShare() {
   const base = location.origin + location.pathname;
   openSheet(`<h3>Share</h3>
@@ -401,6 +496,12 @@ document.addEventListener('click', e => {
 
   const opBtn = e.target.closest('[data-act]');
   if (opBtn && !isView) { act(opBtn.dataset.act, parseInt(opBtn.dataset.i, 10), opBtn); return; }
+
+  const acc = e.target.closest('[data-sugg-accept]');
+  if (acc) { acceptSuggestion(parseInt(acc.dataset.suggAccept, 10)); return; }
+
+  const drp = e.target.closest('[data-sugg-drop]');
+  if (drp) { dismissSuggestion(parseInt(drp.dataset.suggDrop, 10)); return; }
 
   const pick = e.target.closest('[data-pick]');
   if (pick) { doReplace(parseInt(pick.dataset.pick, 10)); return; }
@@ -437,7 +538,8 @@ document.addEventListener('click', e => {
       const song = openArtist.isLib ? state.library[openArtist.index] : curSet().songs[openArtist.index];
       song.artist = val;
       closeSheet(); save(); render(); flash(val ? 'Artist saved' : 'Artist cleared');
-    } else if (d === 'copyBand') { copyText(location.origin + location.pathname + '?v=1'); }
+    } else if (d === 'sendSugg') { sendSuggestion(); return; }
+    else if (d === 'copyBand') { copyText(location.origin + location.pathname + '?v=1'); }
     else if (d === 'copyEdit') { copyText(location.origin + location.pathname); }
     else if (d === 'view') { location.href = location.pathname + '?v=1'; }
     else if (d === 'restore') {
@@ -471,6 +573,9 @@ document.addEventListener('input', e => {
 });
 
 $('#undoBtn').addEventListener('click', undo);
+$('#suggBtn').addEventListener('click', openSuggList);
+const fab = $('#suggFab');
+if (fab) fab.addEventListener('click', openSuggest);
 $('#shareBtn').addEventListener('click', openShare);
 $('#addSetBtn').addEventListener('click', () => openAdd(activeTab === 4 ? 0 : activeTab));
 $('#brkBtn').addEventListener('click', () => {
@@ -490,6 +595,7 @@ document.addEventListener('keydown', e => {
 (async function boot() {
   if (isView) document.body.classList.add('viewonly');
   loadLocal();
+  loadSugg();
   if (songCount(state) === 0) state = seedState();
   render();
 
@@ -505,6 +611,9 @@ document.addEventListener('keydown', e => {
     }, 15000);
   } else {
     updateUndoBtn();
+    suggBadge();
+    pollSuggestions();
+    setInterval(pollSuggestions, 20000);
     save();
   }
 })();

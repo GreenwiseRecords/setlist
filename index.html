@@ -87,7 +87,7 @@
     border:1px solid var(--line);color:var(--ink);padding:11px 16px;border-radius:999px;font-size:14px;
     opacity:0;pointer-events:none;transition:opacity .2s}
   .toast.show{opacity:1}
-  .viewonly .ops,.viewonly .addbtn,.viewonly .bar,.viewonly .editable{display:none !important}
+  .viewonly .ops,.viewonly .addbtn,.viewonly .bar,.viewonly .editable,#suggBtn,#undoBtn{display:none !important}
   .viewonly .song{padding:14px 14px}
   .viewonly{--title: clamp(21px, 6vw, 30px)}
   .libtag{font-size:11px;color:var(--dim);margin-left:8px}
@@ -102,6 +102,13 @@
   .viewonly .art.add{display:none}
   .field.search{margin:0 0 10px}
   .viewonly .lnk{font-size:13px;padding:7px 12px}
+  .fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));z-index:30;
+    padding:14px 22px;border-radius:999px;background:var(--accent);color:#191512;font-weight:800;font-size:15px;
+    box-shadow:0 8px 24px rgba(0,0,0,.45);display:none}
+  .viewonly .fab{display:block}
+  .viewonly main{padding-bottom:120px}
+  #suggCount:not(:empty){margin-left:4px}
+  .chip.on{color:#191512;background:var(--accent);border-color:var(--accent);font-weight:800}
 </style>
 </head>
 <body>
@@ -109,6 +116,7 @@
   <div class="hrow">
     <div class="brand">BENNY <span>THOMAS</span> BAND</div>
     <div class="spacer"></div>
+    <button class="chip" id="suggBtn" title="Band suggestions">💡<span id="suggCount"></span></button>
     <button class="chip" id="undoBtn" title="Undo">↶ Undo</button>
     <button class="chip" id="shareBtn">Share</button>
   </div>
@@ -121,6 +129,7 @@
   <button id="libBtn">Removed</button>
 </div>
 
+<button class="fab" id="suggFab">＋ Suggest a song</button>
 <div class="sheet" id="sheet"><div class="scrim" data-close></div><div class="card" id="sheetCard"></div></div>
 <div class="toast" id="toast"></div>
 
