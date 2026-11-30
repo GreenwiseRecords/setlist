@@ -1,76 +1,74 @@
 #!/usr/bin/env python3
-"""Build app.js with the full 148-song master list as the pool."""
+"""Build app.js — ONE running set holding every song, plus a movable SET BREAK."""
 import json, re, io
 
-MASTER = "/Users/benewieduwilt/.openclaw/workspace-dale/master-set-list-songs.txt"
 MASTER = "/Users/benwieduwilt/.openclaw/workspace-dale/master-set-list-songs.txt"
 
-# Benny's four sets, exactly as sent 2026-11-30 (title, notes)
-SETS = [
-    ("SET 1", [
-        ("Amos Moses", "A bd EDA"),
-        ("Redneck Woman", "F#"),
-        ("Small Town", "b C G F C. CHRS FC"),
-        ("Some Girls Do", "D - AGD GAGA"),
-        ("Third Rate Romance", "A E. CHRS"),
-        ("Drinkin' Problem", "B"),
-        ("Rocky Top", "G • Bluegrass"),
-        ("Brokenheartsville", "A# capo on G"),
-        ("Jackson", "C"),
-        ("Sold", "A"),
-        ("Over and Over", "Mix V1"),
-        ("Mama's Broken Heart", "E"),
-        ("Red Necks Do", "Final mix"),
-    ]),
-    ("SET 2", [
-        ("Everything I Love", ""),
-        ("Stop This Song", ""),
-        ("Big Green Tractor", "EBC#A CHRS"),
-        ("Daddy's at the Bar", ""),
-        ("Copperhead Road", ""),
-        ("Cherry Bomb", "GA ebac"),
-        ("Achy Breaky Heart", "A E A"),
-        ("Watermelon Crawl", "G • NO CLICK"),
-        ("Any Man of Mine", "G DG - • Two-step"),
-        ("Boys 'Round Here", "A D"),
-        ("Tennessee Whiskey", "A"),
-        ("Should've Been a Cowboy", "GDCD"),
-        ("Cowboy", ""),
-    ]),
-    ("SET 3", [
-        ("Country Girl (Shake It for Me)", ""),
-        ("I Wanna Go Fast", ""),
-        ("Whole Damn Town", "a e b. A e B c#."),
-        ("Be My Baby Tonight", ""),
-        ("Boot Scootin' Boogie", "E"),
-        ("Neon Moon", "A • Cowboy cha-cha"),
-        ("Fancy Like", "f#"),
-        ("Rich", "E"),
-        ("The Joker", ""),
-        ("Honky Tonk Women", "G"),
-        ("Dirt on My Boots", "DCG • Into Sweet Home Alabama"),
-        ("Sweet Home Alabama", "D"),
-        ("Save a Horse (Ride a Cowboy)", "\u201cbla\u201d (cut off in original)"),
-    ]),
-    ("SET 4", [
-        ("Tequila Does", ""),
-        ("That Summer", "A F#D E E DA DE"),
-        ("Nothing On but the Radio", "E A"),
-        ("Chicken Fried", "G version"),
-        ("The Rodeo Song", "E A B • Dirty"),
-        ("Born on the Bayou", "CCR medley"),
-        ("A Boy Named Sue", "Live"),
-        ("Before He Cheats", "f# • Slow two-step"),
-        ("Feathered Indians", "capo a"),
-        ("Good Luck With That", "Final mix"),
-        ("Country Squire", ""),
-        ("Lovin' on You", "E. A"),
-        ("Chattahoochee", "C"),
-        ("D'yer Mak'er", "B G# E F# --G# G#"),
-        ("Friends in Low Places", "Last song of set"),
-        ("Wildflowers and Wild Horses", ""),
-    ]),
+# Benny's set order as sent 2026-11-30 (title, key/notes), flattened into one list
+ORDER = [
+    ("Amos Moses", "A bd EDA"),
+    ("Redneck Woman", "F#"),
+    ("Small Town", "b C G F C. CHRS FC"),
+    ("Some Girls Do", "D - AGD GAGA"),
+    ("Third Rate Romance", "A E. CHRS"),
+    ("Drinkin' Problem", "B"),
+    ("Rocky Top", "G • Bluegrass"),
+    ("Brokenheartsville", "A# capo on G"),
+    ("Jackson", "C"),
+    ("Sold", "A"),
+    ("Over and Over", "Mix V1"),
+    ("Mama's Broken Heart", "E"),
+    ("Red Necks Do", "Final mix"),
+    ("Everything I Love", ""),
+    ("Stop This Song", ""),
+    ("Big Green Tractor", "EBC#A CHRS"),
+    ("Daddy's at the Bar", ""),
+    ("Copperhead Road", ""),
+    ("Cherry Bomb", "GA ebac"),
+    ("Achy Breaky Heart", "A E A"),
+    ("Watermelon Crawl", "G • NO CLICK"),
+    ("Any Man of Mine", "G DG - • Two-step"),
+    ("Boys 'Round Here", "A D"),
+    ("Tennessee Whiskey", "A"),
+    ("Should've Been a Cowboy", "GDCD"),
+    ("Cowboy", ""),
+    ("Country Girl (Shake It for Me)", ""),
+    ("I Wanna Go Fast", ""),
+    ("Whole Damn Town", "a e b. A e B c#."),
+    ("Be My Baby Tonight", ""),
+    ("Boot Scootin' Boogie", "E"),
+    ("Neon Moon", "A • Cowboy cha-cha"),
+    ("Fancy Like", "f#"),
+    ("Rich", "E"),
+    ("The Joker", ""),
+    ("Honky Tonk Women", "G"),
+    ("Dirt on My Boots", "DCG • Into Sweet Home Alabama"),
+    ("Sweet Home Alabama", "D"),
+    ("Save a Horse (Ride a Cowboy)", "\u201cbla\u201d (cut off in original)"),
+    ("Tequila Does", ""),
+    ("That Summer", "A F#D E E DA DE"),
+    ("Nothing On but the Radio", "E A"),
+    ("Chicken Fried", "G version"),
+    ("The Rodeo Song", "E A B • Dirty"),
+    ("Born on the Bayou", "CCR medley"),
+    ("A Boy Named Sue", "Live"),
+    ("Before He Cheats", "f# • Slow two-step"),
+    ("Feathered Indians", "capo a"),
+    ("Good Luck With That", "Final mix"),
+    ("Country Squire", ""),
+    ("Lovin' on You", "E. A"),
+    ("Chattahoochee", "C"),
+    ("D'yer Mak'er", "B G# E F# --G# G#"),
+    ("Friends in Low Places", "Last song of set"),
+    ("Wildflowers and Wild Horses", ""),
 ]
+
+# Artists Benny called out explicitly (beat whatever the master list says)
+ARTIST_FIX = {
+    "everything i love": "Morgan Wallen",
+    "rich": "Maren Morris",
+    "cowboy": "Kid Rock",
+}
 
 def norm(t):
     t = t.lower()
@@ -81,47 +79,48 @@ def norm(t):
         t = t[4:]
     return t
 
-# ---- parse master list ----
 master = []
 for line in io.open(MASTER, encoding="utf-8"):
     m = re.match(r"^\|\s*(\d+)\s*\|\s*([^|]+?)\s*\|\s*([^|]+?)\s*\|\s*$", line)
     if m:
-        master.append({"n": int(m.group(1)), "title": m.group(2).strip(), "artist": m.group(3).strip()})
-print("master songs parsed:", len(master))
-
-artist_by_norm = {}
+        master.append({"title": m.group(2).strip(), "artist": m.group(3).strip()})
+artist_of = {}
 for s in master:
-    artist_by_norm.setdefault(norm(s["title"]), s["artist"])
+    artist_of.setdefault(norm(s["title"]), s["artist"])
 
-in_sets = set()
-sets_out = []
-for name, songs in SETS:
-    rows = []
-    for title, notes in songs:
-        in_sets.add(norm(title))
-        rows.append({"title": title, "notes": notes, "artist": artist_by_norm.get(norm(title), "")})
-    sets_out.append({"name": name, "songs": rows})
+songs = []
+used = set()
+for title, notes in ORDER:
+    k = norm(title)
+    used.add(k)
+    songs.append({"title": title, "notes": notes, "artist": ARTIST_FIX.get(k, artist_of.get(k, ""))})
 
-pool = []
-seen = set()
+added = 0
 for s in master:
     k = norm(s["title"])
-    if k in in_sets or k in seen:
+    if k in used:
         continue
-    seen.add(k)
-    pool.append({"title": s["title"], "notes": "", "artist": s["artist"]})
+    used.add(k)
+    songs.append({"title": s["title"], "notes": "", "artist": ARTIST_FIX.get(k, s["artist"])})
+    added += 1
 
-SEED = {"sets": sets_out, "library": pool}
+# one set break, dropped where his old SET 1 ended (after song 13) — he can move or delete it
+items = []
+for i, s in enumerate(songs):
+    items.append(s)
+    if i == 12:
+        items.append({"kind": "break", "title": "SET BREAK"})
 
-total_sets = sum(len(s["songs"]) for s in sets_out)
-print("in sets:", total_sets, "| pool:", len(pool), "| on site:", total_sets + len(pool))
+SEED = {"sets": [{"name": "SET", "songs": items}], "library": []}
 
 body = io.open("/tmp/setlist/app_body.js", encoding="utf-8").read()
-out = ("/* Setlist — Benny Thomas Band. Generated " + "2026-11-30" + ". */\n"
-       "const SEED = " + json.dumps(SEED, ensure_ascii=False, indent=0).replace("\n", " ") + ";\n\n" + body)
+out = "/* Setlist — Benny Thomas Band. Generated 2026-11-30. */\nconst SEED = " + \
+      json.dumps(SEED, ensure_ascii=False, separators=(",", ":")) + ";\n\n" + body
 io.open("/tmp/setlist/app.js", "w", encoding="utf-8").write(out)
-print("app.js bytes:", len(out))
 
-# sanity: every song in the pool should have a chords/yt link built from title+artist
-missing_artist = [p["title"] for p in pool if not p["artist"]]
-print("pool songs without artist:", len(missing_artist), missing_artist[:5])
+n_songs = sum(1 for s in items if s.get("kind") != "break")
+print("songs in one set:", n_songs, "| from his order:", len(ORDER), "| added from master:", added,
+      "| breaks:", sum(1 for s in items if s.get("kind") == "break"))
+print("app.js bytes:", len(out))
+print("no-artist songs:", sum(1 for s in items if s.get("kind") != "break" and not s.get("artist")))
+print("check artists:", [(s["title"], s["artist"]) for s in items if norm(s.get("title", "")) in ("everything i love", "rich", "cowboy")])

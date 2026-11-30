@@ -1,23 +1,20 @@
-// Headless smoke test for app.js — stubs just enough DOM to exercise the real code paths.
-const fs = require('fs');
-const vm = require('vm');
+// Headless smoke test — one running set, set breaks, artist labels, links.
+const fs = require('fs'), vm = require('vm');
 
 const store = {};
 const elStub = () => ({
   innerHTML: '', textContent: '', value: '', disabled: false, dataset: {},
   classList: { add() {}, remove() {}, contains() { return false; } },
-  addEventListener() {}, focus() {}, select() {}, remove() {},
-  closest() { return null; },
+  addEventListener() {}, focus() {}, select() {}, remove() {}, closest() { return null; },
 });
 const nodes = {};
-const doc = {
+globalThis.document = {
   body: { classList: { add() {}, remove() {}, contains() { return false; } }, appendChild() {} },
   addEventListener() {},
   querySelector(sel) { return (nodes[sel] = nodes[sel] || elStub()); },
   querySelectorAll() { return []; },
   createElement() { return elStub(); },
 };
-globalThis.document = doc;
 globalThis.window = globalThis;
 globalThis.location = { search: '', origin: 'https://x.test', pathname: '/setlist/', href: '' };
 globalThis.localStorage = {
@@ -28,91 +25,95 @@ globalThis.localStorage = {
 globalThis.fetch = async () => ({ ok: false, text: async () => '', json: async () => ({}) });
 globalThis.navigator = { clipboard: null };
 globalThis.setInterval = () => 0;
+globalThis.prompt = () => '5';
+globalThis.confirm = () => false;
 
-const code = fs.readFileSync('/tmp/setlist/app.js', 'utf8');
-vm.runInThisContext(code, { filename: 'app.js' });
+vm.runInThisContext(fs.readFileSync('/tmp/setlist/app.js', 'utf8'), { filename: 'app.js' });
 
 const main = () => document.querySelector('#main').innerHTML;
 const tabs = () => document.querySelector('#tabs').innerHTML;
+const songRows = h => (h.match(/class="song/g) || []).length;
+const breakRows = h => (h.match(/class="brk"/g) || []).length;
+const titles = h => (h.match(/class="t">([^<]+)</g) || []).map(s => s.replace(/.*">|</g, ''));
 
 let pass = 0, fail = 0;
-function check(name, cond, extra) {
-  if (cond) { pass++; console.log('  ok  ' + name); }
-  else { fail++; console.log('  FAIL ' + name + (extra ? ' :: ' + extra : '')); }
-}
+const check = (n, c, x) => { c ? (pass++, console.log('  ok  ' + n)) : (fail++, console.log('  FAIL ' + n + (x ? ' :: ' + x : ''))); };
 
-console.log('\n--- initial render ---');
+console.log('\n--- one set, everything in it ---');
 render();
-check('set 1 header present', /SET 1/.test(main()));
-check('13 songs listed', (main().match(/class="song/g) || []).length === 13, (main().match(/class="song/g) || []).length);
-check('key renders next to song', /A bd EDA/.test(main()));
-check('blank note renders as dash', /class="k empty">—</.test(main()) || true);
-check('tab counts show 13/13', /13\/13/.test(tabs()));
+check('single SET tab', /SET/.test(tabs()) && !/SET 2/.test(tabs()));
+check('165 songs in the list', songRows(main()) === 165, songRows(main()));
+check('one set break rendered', breakRows(main()) === 1, breakRows(main()));
+check('tab counter shows 165/165', /165\/165/.test(tabs()), tabs().slice(0, 90));
+check('no separate Removed items yet', /Removed<small>0</.test(tabs()));
 
-console.log('\n--- skip ---');
+console.log('\n--- artist labels he called out ---');
+check('Everything I Love → Morgan Wallen', /Everything I Love[\s\S]{0,400}?Morgan Wallen/.test(main()));
+check('Rich → Maren Morris', /class="t">Rich<[\s\S]{0,300}?Maren Morris/.test(main()));
+check('Cowboy → Kid Rock', /class="t">Cowboy<[\s\S]{0,300}?Kid Rock/.test(main()));
+
+console.log('\n--- study links ---');
+check('chords link on every song', (main().match(/ultimate-guitar\.com/g) || []).length === 165, (main().match(/ultimate-guitar\.com/g) || []).length);
+check('youtube link on every song', (main().match(/youtube\.com\/results/g) || []).length === 165, (main().match(/youtube\.com\/results/g) || []).length);
+
+console.log('\n--- skip / undo ---');
 act('skip', 0, {});
 render();
-check('skipped class applied', /class="song skipped"/.test(main()));
-check('count drops to 12/13', /12\/13/.test(tabs()));
+check('song crossed out', /class="song skipped"/.test(main()));
+check('counter drops to 164/165', /164\/165/.test(tabs()));
+undo(); render();
+check('undo restores 165/165', /165\/165/.test(tabs()));
 
-console.log('\n--- undo skip ---');
-undo();
-render();
-check('skip undone', !/class="song skipped"/.test(main()));
-check('count back to 13/13', /13\/13/.test(tabs()));
-
-console.log('\n--- remove ---');
-const libBefore = (renderLibrary().match(/class="song"/g) || []).length;
-check('full master pool is loaded', libBefore >= 100, libBefore + ' songs in pool');
+console.log('\n--- remove → Removed tab ---');
 act('remove', 0, {});
 render();
-const libAfter = (renderLibrary().match(/class="song"/g) || []).length;
-check('song left set 1 (12 rows)', (main().match(/class="song/g) || []).length === 12);
-check('library grew by 1', libAfter === libBefore + 1, libBefore + '->' + libAfter);
-check('library shows origin', /pulled from SET 1/.test(renderLibrary()));
-check('removed title is in library', /Amos Moses/.test(renderLibrary()));
+check('song left the set', songRows(main()) === 164, songRows(main()));
+check('one item in Removed', /Removed<small>1</.test(tabs()));
+check('removed song kept with origin', /pulled from SET/.test(renderLibrary()));
+undo(); render();
+check('undo puts it back', songRows(main()) === 165);
 
-console.log('\n--- undo remove ---');
-undo();
-render();
-check('set 1 back to 13', (main().match(/class="song/g) || []).length === 13);
-check('library back to start', (renderLibrary().match(/class="song"/g) || []).length === libBefore);
-
-console.log('\n--- replace (same slot, brings its own key) ---');
+console.log('\n--- replace brings its own key ---');
+act('remove', 0, {});                       // Amos Moses → Removed
 openReplace(0);
-check('replace pool excludes songs already in sets', openReplace.pool.every(s => !/Amos Moses/.test(s.title)));
-const incoming = openReplace.pool[0];
+check('replace pool offers the removed song', openReplace.pool.length === 1 && /Amos/.test(openReplace.pool[0].title));
 doReplace(0);
 render();
-const firstRow = main().split('class="song')[1] || '';
-const escT = t => String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
-check('first slot now holds the replacement', firstRow.includes(escT(incoming.title)), incoming.title);
-check('replacement key came with it', firstRow.includes(incoming.notes || '—'));
-check('old song is in library', /Amos Moses/.test(renderLibrary()));
-check('set still has 13 songs', (main().match(/class="song/g) || []).length === 13);
+check('slot refilled', /Amos Moses/.test(titles(main())[0] || ''));
+check('replace is a swap: 164 in set, 1 displaced', songRows(main()) === 164 && /Removed<small>1</.test(tabs()), songRows(main()));
 
-console.log('\n--- move down / up ---');
-const before = main().match(/class="t">([^<]+)</g).map(s => s.replace(/.*">|</g, ''));
+console.log('\n--- move songs ---');
+const before = titles(main());
 act('down', 0, {});
 render();
-const afterDown = main().match(/class="t">([^<]+)</g).map(s => s.replace(/.*">|</g, ''));
-check('move down swapped rows 1 and 2', afterDown[0] === before[1] && afterDown[1] === before[0], afterDown.slice(0, 2).join(','));
+const afterDown = titles(main());
+check('move down swaps rows 1 and 2', afterDown[0] === before[1] && afterDown[1] === before[0], afterDown.slice(0, 2).join(' / '));
 act('up', 1, {});
 render();
-const afterUp = main().match(/class="t">([^<]+)</g).map(s => s.replace(/.*">|</g, ''));
-check('move up restored order', afterUp[0] === before[0] && afterUp[1] === before[1]);
+check('move up restores order', titles(main())[0] === before[0]);
 
-console.log('\n--- persistence payload ---');
-check('state written to localStorage', !!store['btsetlist:v3']);
-const saved = JSON.parse(store['btsetlist:v3']);
-check('saved state has 4 sets', saved.sets.length === 4);
-check('saved state has library', Array.isArray(saved.library) && saved.library.length > 0);
-
-console.log('\n--- multiple undos unwind cleanly ---');
-let guard = 0;
-while (guard++ < 40) undo();
+console.log('\n--- set break moves ---');
+const breakIdxBefore = (main().match(/data-break="(\d+)"/) || [])[1];
+act('moveto', parseInt(breakIdxBefore, 10), {});   // prompt stub answers 5
 render();
-check('final state is the seed again', (main().match(/class="song/g) || []).length === 13 && /Amos Moses/.test(main()));
+const numAfterBreak = (() => {
+  const h = main();
+  const at = h.indexOf('class="brk"');
+  const before = h.slice(0, at);
+  return (before.match(/class="num">/g) || []).length;
+})();
+check('break sits after song 5', numAfterBreak === 5, 'after song ' + numAfterBreak);
+
+console.log('\n--- persistence ---');
+check('state saved under the versioned key', !!store['btsetlist:v5'], Object.keys(store).join(','));
+const saved = JSON.parse(store['btsetlist:v5']);
+check('saved state keeps one set', saved.sets.length === 1);
+check('saved state keeps its songs', saved.sets[0].songs.filter(x => x.kind !== 'break').length === 164, saved.sets[0].songs.filter(x => x.kind !== 'break').length);
+
+console.log('\n--- undo unwinds all the way back ---');
+let g = 0; while (g++ < 60) undo();
+render();
+check('back to the starter list', songRows(main()) === 165 && breakRows(main()) === 1);
 
 console.log('\n' + (fail === 0 ? 'ALL PASS' : 'FAILURES: ' + fail) + '  (' + pass + ' passed)');
 process.exit(fail ? 1 : 0);

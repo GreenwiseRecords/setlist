@@ -54,6 +54,11 @@
   .op.warn{color:#e0a33e}
   .op.danger{color:var(--bad)}
   .empty-note{color:var(--dim);font-size:14px;padding:16px 6px}
+  .brk{display:flex;align-items:center;gap:10px;margin:14px 0 12px;padding:0 2px}
+  .brkline{flex:1;display:flex;align-items:center;gap:10px;color:var(--accent);
+    font-size:12px;font-weight:800;letter-spacing:2.2px;text-transform:uppercase}
+  .brkline:before,.brkline:after{content:"";height:0;flex:1;border-top:1px dashed #6b5a3d}
+  .brk .ops{max-width:none}
   .addbtn{width:100%;margin:8px 0 4px;padding:13px;border-radius:12px;border:1px dashed #443c34;
     color:var(--dim);font-weight:700;font-size:14px;background:transparent}
   .bar{position:fixed;left:0;right:0;bottom:0;z-index:25;display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));
@@ -109,8 +114,8 @@
 <main id="main"></main>
 <div class="bar" id="bar">
   <button id="addSetBtn">+ Song</button>
-  <button id="libBtn">Library</button>
-  <button class="primary" id="viewBtn">Band view</button>
+  <button class="primary" id="brkBtn">+ Set break</button>
+  <button id="libBtn">Removed</button>
 </div>
 
 <div class="sheet" id="sheet"><div class="scrim" data-close></div><div class="card" id="sheetCard"></div></div>
