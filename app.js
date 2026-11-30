@@ -74,22 +74,32 @@ async function pushRemote() {
 }
 
 async function pullRemote() {
+  const parse = raw => {
+    try {
+      const d = JSON.parse(raw);
+      return (d && d.app === APP && d.state && songCount(d.state) > 0) ? d : null;
+    } catch (e) { return null; }
+  };
   try {
     const r = await fetch('https://ntfy.sh/' + TOPIC + '/json?poll=1&since=all', { cache: 'no-store' });
     if (!r.ok) return null;
     const txt = await r.text();
     let best = null;
-    txt.split('\n').forEach(line => {
-      if (!line.trim()) return;
-      try {
-        const m = JSON.parse(line);
-        if (m.event !== 'message' || !m.message) return;
-        const d = JSON.parse(m.message);
-        if (d && d.app === APP && d.state && d.state.sets && songCount(d.state) > 0) {
-          if (!best || (d.ts || 0) > (best.ts || 0)) best = d;
-        }
-      } catch (e) { /* foreign message, ignore */ }
-    });
+    for (const line of txt.split('\n')) {
+      if (!line.trim()) continue;
+      let m;
+      try { m = JSON.parse(line); } catch (e) { continue; }
+      if (m.event !== 'message') continue;
+      // ntfy turns anything over ~4 KB into a file attachment — follow it
+      let d = m.message ? parse(m.message) : null;
+      if (!d && m.attachment && m.attachment.url) {
+        try {
+          const fr = await fetch(m.attachment.url, { cache: 'no-store' });
+          if (fr.ok) d = parse(await fr.text());
+        } catch (e) { /* ignore */ }
+      }
+      if (d && (!best || (d.ts || 0) > (best.ts || 0))) best = d;
+    }
     return best;
   } catch (e) { return null; }
 }
