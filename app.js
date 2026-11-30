@@ -18,6 +18,11 @@ const $ = sel => document.querySelector(sel);
 const isView = new URLSearchParams(location.search).get('v') === '1';
 const isBreak = x => x && x.kind === 'break';
 const nrm = t => String(t || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+function unionPool(local, remote) {
+  const have = new Set((local || []).map(x => nrm(x.title)));
+  const extra = (remote || []).filter(x => x && x.title && !have.has(nrm(x.title)));
+  return (local || []).concat(extra);
+}
 const inSetAlready = title => curSet().songs.some(x => !isBreak(x) && nrm(x.title) === nrm(title));
 const songCount = st => (st && st.sets ? st.sets.reduce((n, s) => n + (s.songs || []).filter(x => !isBreak(x)).length, 0) : 0);
 
@@ -616,7 +621,17 @@ document.addEventListener('keydown', e => {
 
   const remote = await pullRemote();
   if (remote && songCount(remote.state) > 0 && (remote.ts || 0) > (state.ts || 0)) {
-    state = remote.state; render(); flash('Synced');
+    if (isView) {
+      state = remote.state;
+    } else {
+      // his set stays exactly as he arranged it; the pool only ever grows
+      const merged = unionPool(state.library, remote.state.library);
+      const grew = merged.length - state.library.length;
+      state = remote.state;
+      state.library = merged;
+      if (grew > 0) flash(grew + ' more songs in the pool');
+    }
+    render();
   }
 
   if (isView) {

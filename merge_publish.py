@@ -30,14 +30,21 @@ with urllib.request.urlopen(url, timeout=25) as r:
         msgs.append(m)
 
 def load_state(m):
-    try:
-        if m.get("message"):
+    d = None
+    if m.get("message"):
+        try:
             d = json.loads(m["message"])
-        elif m.get("attachment"):
+        except Exception:
+            d = None
+    if d is None and m.get("attachment"):
+        try:
             with urllib.request.urlopen(m["attachment"]["url"], timeout=25) as f:
                 d = json.load(f)
-        else:
+        except Exception:
             return None
+    if not d:
+        return None
+    try:
         return d if d.get("app") == "btsetlist" and d.get("state", {}).get("sets") else None
     except Exception:
         return None
