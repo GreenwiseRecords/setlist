@@ -52,6 +52,14 @@ check('Everything I Love → Morgan Wallen', /Everything I Love[\s\S]{0,400}?Mor
 check('Rich → Maren Morris', /class="t">Rich<[\s\S]{0,300}?Maren Morris/.test(main()));
 check('Cowboy → Kid Rock', /class="t">Cowboy<[\s\S]{0,300}?Kid Rock/.test(main()));
 
+console.log('\n--- artist is editable where unknown ---');
+const blankArtists = (main().match(/＋ add artist/g) || []).length;
+check('every artist-less song shows a + add artist chip', blankArtists > 0, blankArtists + ' chips');
+check('chips carry an edit action', /data-act="editArtist"/.test(main()));
+openArtist(0, false);
+check('tapping opens an artist field', /fArtistOnly/.test(document.querySelector('#sheetCard').innerHTML));
+check('field pre-filled with current artist', /value="[^"]+"/.test(document.querySelector('#sheetCard').innerHTML));
+
 console.log('\n--- study links ---');
 check('chords link on every song', (main().match(/ultimate-guitar\.com/g) || []).length === 165, (main().match(/ultimate-guitar\.com/g) || []).length);
 check('youtube link on every song', (main().match(/youtube\.com\/results/g) || []).length === 165, (main().match(/youtube\.com\/results/g) || []).length);

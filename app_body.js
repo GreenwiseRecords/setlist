@@ -162,7 +162,9 @@ function renderSong(song, i, num) {
       <div class="body">
         <div class="t">${esc(song.title)}</div>
         <div class="k ${song.notes ? '' : 'empty'}">${song.notes ? esc(song.notes) : '—'}</div>
-        ${song.artist ? `<div class="art">${esc(song.artist)}</div>` : ''}
+        ${isView
+          ? (song.artist ? `<div class="art">${esc(song.artist)}</div>` : '')
+          : `<div class="art ${song.artist ? '' : 'add'}" data-act="editArtist" data-i="${i}">${song.artist ? esc(song.artist) : '＋ add artist'}</div>`}
         ${songLinks(song)}
       </div>
       ${ops}
@@ -200,7 +202,9 @@ function libRowsHtml() {
       <div class="body">
         <div class="t">${esc(song.title)}</div>
         <div class="k ${song.notes ? '' : 'empty'}">${song.notes ? esc(song.notes) : '—'}</div>
-        ${song.artist ? `<div class="art">${esc(song.artist)}</div>` : ''}
+        ${isView
+          ? (song.artist ? `<div class="art">${esc(song.artist)}</div>` : '')
+          : `<div class="art ${song.artist ? '' : 'add'}" data-act="libArtist" data-i="${realIdx}">${song.artist ? esc(song.artist) : '＋ add artist'}</div>`}
         ${songLinks(song)}
         ${song.from ? `<div class="art">pulled from ${esc(song.from)}</div>` : ''}
       </div>
@@ -258,6 +262,8 @@ function act(a, i, el) {
   else if (a === 'add') { openAdd(parseInt(el.dataset.set, 10)); return; }
   else if (a === 'libadd') { openPutBack(i); return; }
   else if (a === 'libedit') { openLibEdit(i); return; }
+  else if (a === 'editArtist') { openArtist(i, false); return; }
+  else if (a === 'libArtist') { openArtist(i, true); return; }
 
   save(); render();
 }
@@ -317,6 +323,16 @@ function editSheet(song, action) {
 
 function openEdit(i) { editSheet(curSet().songs[i], 'saveEdit'); openEdit.index = i; }
 function openLibEdit(i) { editSheet(state.library[i], 'saveLibEdit'); openLibEdit.index = i; }
+
+function openArtist(i, isLib) {
+  const song = isLib ? state.library[i] : curSet().songs[i];
+  openSheet(`<h3>Artist</h3>
+    <p class="sub">${esc(song.title)}</p>
+    <input class="field" id="fArtistOnly" value="${esc(song.artist || '')}" placeholder="Who plays it?" autocapitalize="words">
+    <div class="row2"><button class="pick" data-do="saveArtist" style="justify-content:center">Save</button>
+    <button class="pick" data-close style="justify-content:center">Cancel</button></div>`);
+  openArtist.index = i; openArtist.isLib = isLib;
+}
 
 function openAdd(si) {
   openSheet(`<h3>Add a song</h3>
@@ -412,6 +428,12 @@ document.addEventListener('click', e => {
       snapshot();
       state.sets[openAdd.setIndex].songs.push({ id: uid(), title: t, notes: n, artist: ar, skipped: false });
       closeSheet(); save(); render(); flash('Added');
+    } else if (d === 'saveArtist') {
+      const val = ($('#fArtistOnly') ? $('#fArtistOnly').value : '').trim();
+      snapshot();
+      const song = openArtist.isLib ? state.library[openArtist.index] : curSet().songs[openArtist.index];
+      song.artist = val;
+      closeSheet(); save(); render(); flash(val ? 'Artist saved' : 'Artist cleared');
     } else if (d === 'copyBand') { copyText(location.origin + location.pathname + '?v=1'); }
     else if (d === 'copyEdit') { copyText(location.origin + location.pathname); }
     else if (d === 'view') { location.href = location.pathname + '?v=1'; }
