@@ -5,6 +5,46 @@
 const TOPIC = 'btband-setlist-v3-9d2f81';
 const LS_KEY = ['btsetlist', 'v5'].join(':');
 const APP = 'btsetlist';
+const GH = { owner: 'GreenwiseRecords', repo: 'setlist', path: 'data/setlist.json', branch: 'main' };
+const GH_TOKEN_KEY = '***';
+const ghRaw = () => `https://raw.githubusercontent.com/${GH.owner}/${GH.repo}/${GH.branch}/${GH.path}`;
+const ghApi = () => `https://api.github.com/repos/${GH.owner}/${GH.repo}/contents/${GH.path}`;
+function ghToken() { try { return localStorage.getItem(GH_TOKEN_KEY) || ''; } catch (e) { return ''; } }
+function setGhToken(t) { try { localStorage.setItem(GH_TOKEN_KEY, t || ''); } catch (e) { } }
+const b64 = str => btoa(unescape(encodeURIComponent(str)));
+
+async function pushGitHub() {
+  const token = ghToken();
+  if (!token || songCount(state) === 0) return false;
+  try {
+    const headers = { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' };
+    let sha = null;
+    const cur = await fetch(ghApi() + '?ref=' + GH.branch, { headers, cache: 'no-store' });
+    if (cur.ok) { const j = await cur.json(); sha = j.sha; }
+    const body = JSON.stringify({
+      message: 'setlist update ' + new Date().toISOString(),
+      content: b64(JSON.stringify({ app: APP, ts: Date.now(), state })),
+      branch: GH.branch,
+      ...(sha ? { sha } : {}),
+    });
+    const put = await fetch(ghApi(), { method: 'PUT', headers: { ...headers, 'Content-Type': 'application/json' }, body });
+    if (!put.ok) throw new Error('github ' + put.status);
+    flash('Saved to the band link');
+    return true;
+  } catch (e) {
+    flash('GitHub save failed — kept on this phone');
+    return false;
+  }
+}
+
+async function pullGitHub() {
+  try {
+    const r = await fetch(ghRaw() + '?cb=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) return null;
+    const d = await r.json();
+    return (d && d.app === APP && d.state && songCount(d.state) > 0) ? d : null;
+  } catch (e) { return null; }
+}
 const SUGGEST_TOPIC = 'btband-setlist-sugg-4c81bd';
 const SUGG_KEY = 'btsetlist-sugg-v1';
 const NOTES_TOPIC = 'btband-setlist-notes-5e7a3c';
@@ -172,7 +212,14 @@ function save() {
 }
 
 let pushTimer = null;
-function schedulePush() { clearTimeout(pushTimer); pushTimer = setTimeout(pushRemote, 700); }
+function schedulePush() { clearTimeout(pushTimer); pushTimer = setTimeout(doPush, 700); }
+async function doPush() {
+  if (ghToken()) {
+    const ok = await pushGitHub();
+    if (ok) return;
+  }
+  pushRemote();      // ntfy fallback
+}
 
 async function pushRemote() {
   if (songCount(state) === 0) return;
@@ -638,7 +685,9 @@ function openShare() {
     <div class="row2" style="margin-top:8px">
       <button class="pick" data-do="view" style="justify-content:center">Open band view</button>
     </div>
-    <button class="pick" data-do="seedpool" style="justify-content:center;margin-top:10px">＋ Add new songs to the pool</button>
+    <button class="pick" data-do="ghconnect" style="justify-content:center;margin-top:10px">${ghToken() ? '✅ GitHub saving is on — tap to change' : '🔗 Connect GitHub saving'}</button>
+    <button class="pick" data-do="ghpush" style="justify-content:center;margin-top:8px">⬆ Push this set to the band link now</button>
+    <button class="pick" data-do="seedpool" style="justify-content:center;margin-top:8px">＋ Add new songs to the pool</button>
     <button class="pick" data-do="restore" style="justify-content:center;margin-top:8px;color:#e0674a">⟲ Restore the starter list</button>`);
 }
 
@@ -722,6 +771,14 @@ document.addEventListener('click', e => {
     else if (d === 'copyBand') { copyText(location.origin + location.pathname + '?v=1'); }
     else if (d === 'copyEdit') { copyText(location.origin + location.pathname); }
     else if (d === 'view') { location.href = location.pathname + '?v=1'; }
+    else if (d === 'ghconnect') {
+      const t = prompt('Paste a GitHub fine-grained token with Contents: Read and write on ' + GH.owner + '/' + GH.repo + '\n\n(It is stored only on this phone.)');
+      if (t === null) return;
+      setGhToken(t.trim());
+      closeSheet();
+      if (t.trim()) pushGitHub(); else flash('GitHub saving off');
+    }
+    else if (d === 'ghpush') { closeSheet(); pushGitHub(); }
     else if (d === 'seedpool') {
       const r = seedPoolInto(state.library || []);
       if (!r.added) { flash('Pool is already up to date'); return; }
@@ -807,10 +864,11 @@ document.addEventListener('keydown', e => {
   // EDIT view is the source of truth: it never adopts a remote snapshot (a newer-timestamped
   // snapshot from another process used to overwrite his arrangement). Band view still follows live.
   if (isView) {
-    const remote = await pullRemote();
-    if (remote && songCount(remote.state) > 0 && (remote.ts || 0) > (state.ts || 0)) {
-      state = remote.state;
-      render();
+    const gh = await pullGitHub();
+    if (gh && songCount(gh.state) > 0) { state = gh; render(); }
+    else {
+      const remote = await pullRemote();
+      if (remote && songCount(remote.state) > 0 && (remote.ts || 0) > (state.ts || 0)) { state = remote.state; render(); }
     }
   }
 
@@ -820,9 +878,14 @@ document.addEventListener('keydown', e => {
 
   if (isView) {
     setInterval(async () => {
+      const gh = await pullGitHub();
+      if (gh && songCount(gh.state) > 0) {
+        if ((gh.ts || 0) !== (state.ts || 0)) { state = gh; render(); }
+        return;
+      }
       const r = await pullRemote();
       if (r && songCount(r.state) > 0 && (r.ts || 0) > (state.ts || 0)) { state = r.state; render(); }
-    }, 15000);
+    }, 30000);
   } else {
     updateUndoBtn();
     suggBadge();
