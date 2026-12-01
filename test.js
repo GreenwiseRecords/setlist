@@ -131,6 +131,24 @@ acceptSuggestion(0);
 render();
 check('duplicate suggestion is refused, not added', songRows(main()) === beforeDup, songRows(main()));
 
+console.log('\n--- saved shows ---');
+globalThis.prompt = () => 'Tootsies Friday';
+saveShow();
+render();
+check('show is saved with its name', (state.shows || []).length === 1 && state.shows[0].name === 'Tootsies Friday', JSON.stringify((state.shows||[]).map(x=>x.name)));
+const showSongs = JSON.parse(JSON.stringify(state.shows[0].songs));
+act('remove', 0, {});                       // change the live set
+render();
+const afterEdit = songRows(main());
+globalThis.confirm = () => true;
+loadShow(0);
+render();
+check('loading a show restores its songs', songRows(main()) === showSongs.filter(x => x.kind !== 'break').length, songRows(main()));
+check('load brings back the break too', breakRows(main()) === showSongs.filter(x => x.kind === 'break').length);
+
+console.log('\n--- editor never adopts a remote snapshot ---');
+check('boot has no editor-side adoption path', !/if\s*\(!isView\)\s*\{[^}]*remote\.state/.test(fs.readFileSync('/tmp/setlist/app.js', 'utf8')));
+
 console.log('\n--- persistence ---');
 check('state saved under the versioned key', !!store['btsetlist:v5'], Object.keys(store).join(','));
 const saved = JSON.parse(store['btsetlist:v5']);

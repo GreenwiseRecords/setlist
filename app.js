@@ -66,6 +66,7 @@ function seedState() {
         : { id: uid(), title: s.title, notes: s.notes || '', artist: s.artist || '', skipped: false }),
     })),
     library: (SEED.library || []).map(s => ({ id: uid(), title: s.title, notes: s.notes || '', artist: s.artist || '', from: '' })),
+    shows: [],
   };
 }
 
@@ -118,6 +119,7 @@ function loadLocal() {
     if (!raw) return false;
     const s = JSON.parse(raw);
     if (!s || !Array.isArray(s.sets)) return false;
+    if (!Array.isArray(s.shows)) s.shows = [];
     state = s;
     return true;
   } catch (e) { return false; }
@@ -194,9 +196,12 @@ function render() {
   $('#tabs').innerHTML = state.sets.map((s, i) => {
     const n = s.songs.filter(x => !isBreak(x));
     return `<button class="tab ${activeTab === i ? 'active' : ''}" data-tab="${i}">${esc(s.name)}<small>${n.filter(x => !x.skipped).length}/${n.length}</small></button>`;
-  }).join('') + `<button class="tab ${activeTab === 4 ? 'active' : ''}" data-tab="4">Pool<small>${removed}</small></button>`;
+  }).join('') + `<button class="tab ${activeTab === 4 ? 'active' : ''}" data-tab="4">Pool<small>${removed}</small></button>`
+    + `<button class="tab ${activeTab === 5 ? 'active' : ''}" data-tab="5">Shows<small>${(state.shows || []).length}</small></button>`;
 
-  $('#main').innerHTML = activeTab === 4 ? renderLibrary() : renderSet(state.sets[activeTab], activeTab);
+  $('#main').innerHTML = activeTab === 5 ? renderShows()
+    : activeTab === 4 ? renderLibrary()
+    : renderSet(state.sets[activeTab], activeTab);
   updateUndoBtn();
 }
 
@@ -263,6 +268,60 @@ function renderSet(set, si) {
       <span class="n">${songs.length} songs · ${songs.filter(x => x.skipped).length} skipped · ${set.songs.filter(isBreak).length} break${set.songs.filter(isBreak).length === 1 ? '' : 's'}</span></div>
     <input class="field search" id="setSearch" placeholder="Search this set…" value="${esc(setQuery)}" autocomplete="off">
     <div id="setRows">${rows || '<div class="empty-note">Nothing matches.</div>'}</div>`;
+}
+
+function renderShows() {
+  const shows = state.shows || [];
+  const rows = shows.map((sh, i) => {
+    const n = (sh.songs || []).filter(x => !isBreak(x)).length;
+    const d = new Date(sh.ts || Date.now());
+    return `<div class="song">
+      <div class="body">
+        <div class="t">${esc(sh.name)}</div>
+        <div class="k">${n} songs · saved ${d.toLocaleDateString()} ${d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</div>
+      </div>
+      <div class="ops">
+        <button class="op" data-show-load="${i}" title="Load">↧</button>
+        <button class="op danger" data-show-del="${i}" title="Delete">⌫</button>
+      </div>
+    </div>`;
+  }).join('');
+  return `<div class="setHead"><h2>Saved shows</h2><span class="n">${shows.length || 'none'} saved</span></div>
+    <button class="addbtn" data-save-show="1" style="border-style:solid;color:var(--accent)">＋ Save the current set as a new show</button>
+    ${rows || '<div class="empty-note">No saved shows yet. Arrange the set, then save it here under a name — “Tootsies Friday”, “Band A set 1”, whatever.</div>'}`;
+}
+
+function saveShow() {
+  const name = prompt('Name this setlist (show, venue, or band):');
+  if (!name) return;
+  snapshot();
+  state.shows = state.shows || [];
+  state.shows.unshift({
+    id: uid(),
+    name: name.trim(),
+    ts: Date.now(),
+    songs: JSON.parse(JSON.stringify(curSet().songs)),
+  });
+  save(); render(); flash('Saved “' + name.trim() + '”');
+}
+
+function loadShow(i) {
+  const sh = (state.shows || [])[i];
+  if (!sh) return;
+  if (!confirm('Load “' + sh.name + '”? This replaces the set on screen (Undo still works).')) return;
+  snapshot();
+  curSet().songs = JSON.parse(JSON.stringify(sh.songs || []));
+  activeTab = 0;
+  save(); render(); flash('Loaded “' + sh.name + '”');
+}
+
+function deleteShow(i) {
+  const sh = (state.shows || [])[i];
+  if (!sh) return;
+  if (!confirm('Delete the saved show “' + sh.name + '”?')) return;
+  snapshot();
+  state.shows.splice(i, 1);
+  save(); render(); flash('Deleted');
 }
 
 function libRowsHtml() {
@@ -543,6 +602,13 @@ document.addEventListener('click', e => {
   const opBtn = e.target.closest('[data-act]');
   if (opBtn && !isView) { act(opBtn.dataset.act, parseInt(opBtn.dataset.i, 10), opBtn); return; }
 
+  const saveShowBtn = e.target.closest('[data-save-show]');
+  if (saveShowBtn) { saveShow(); return; }
+  const loadBtn = e.target.closest('[data-show-load]');
+  if (loadBtn) { loadShow(parseInt(loadBtn.dataset.showLoad, 10)); return; }
+  const delBtn = e.target.closest('[data-show-del]');
+  if (delBtn) { deleteShow(parseInt(delBtn.dataset.showDel, 10)); return; }
+
   const acc = e.target.closest('[data-sugg-accept]');
   if (acc) { acceptSuggestion(parseInt(acc.dataset.suggAccept, 10)); return; }
 
@@ -630,7 +696,7 @@ $('#suggBtn').addEventListener('click', openSuggList);
 const fab = $('#suggFab');
 if (fab) fab.addEventListener('click', openSuggest);
 $('#shareBtn').addEventListener('click', openShare);
-$('#addSetBtn').addEventListener('click', () => openAdd(activeTab === 4 ? 0 : activeTab));
+$('#addSetBtn').addEventListener('click', () => openAdd(activeTab === 4 || activeTab === 5 ? 0 : activeTab));
 $('#brkBtn').addEventListener('click', () => {
   if (activeTab === 4) { flash('Switch to the set first'); return; }
   snapshot();
@@ -638,6 +704,7 @@ $('#brkBtn').addEventListener('click', () => {
   save(); render(); flash('Set break added at the bottom — move it with ↑');
 });
 $('#libBtn').addEventListener('click', () => { activeTab = 4; render(); });
+$('#showsBtn').addEventListener('click', () => { activeTab = 5; render(); });
 
 document.addEventListener('keydown', e => {
   if ((e.metaKey || e.ctrlKey) && e.key === 'z') { e.preventDefault(); undo(); }
@@ -669,19 +736,14 @@ document.addEventListener('keydown', e => {
   }
   render();
 
-  const remote = await pullRemote();
-  if (remote && songCount(remote.state) > 0 && (remote.ts || 0) > (state.ts || 0)) {
-    if (isView) {
+  // EDIT view is the source of truth: it never adopts a remote snapshot (a newer-timestamped
+  // snapshot from another process used to overwrite his arrangement). Band view still follows live.
+  if (isView) {
+    const remote = await pullRemote();
+    if (remote && songCount(remote.state) > 0 && (remote.ts || 0) > (state.ts || 0)) {
       state = remote.state;
-    } else {
-      // his set stays exactly as he arranged it; the pool only ever grows
-      const merged = unionPool(state.library, remote.state.library);
-      const grew = merged.length - state.library.length;
-      state = remote.state;
-      state.library = merged;
-      if (grew > 0) flash(grew + ' more songs in the pool');
+      render();
     }
-    render();
   }
 
   if (isView) {
