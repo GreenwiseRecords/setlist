@@ -675,6 +675,21 @@ function openNotes(title) {
     <button class="pick" data-close style="justify-content:center">Close</button></div>`);
 }
 
+async function loadFromGitHub(silentConfirm) {
+  const d = await pullGitHub();
+  if (!d || songCount(d.state) === 0) { flash('Nothing saved on the band link yet'); return; }
+  const songs = d.state.sets[0].songs || [];
+  const n = songs.filter(x => !isBreak(x)).length;
+  const b = songs.filter(x => isBreak(x)).length;
+  if (!silentConfirm && !confirm('Replace what is on screen with the saved list from the band link?\n\n' + n + ' songs, ' + b + ' set break' + (b === 1 ? '' : 's'))) return;
+  snapshot();
+  state.sets = d.state.sets;
+  state.library = d.state.library || [];
+  activeTab = 0;
+  save(); render();
+  flash('Loaded ' + n + ' songs from the band link');
+}
+
 function openShare() {
   const base = location.origin + location.pathname;
   openSheet(`<h3>Share</h3>
@@ -690,6 +705,7 @@ function openShare() {
     </div>
     <button class="pick" data-do="ghconnect" style="justify-content:center;margin-top:10px">${ghToken() ? '✅ GitHub saving is on — tap to change' : '🔗 Connect GitHub saving'}</button>
     <button class="pick" data-do="ghpush" style="justify-content:center;margin-top:8px">⬆ Push this set to the band link now</button>
+    <button class="pick" data-do="ghload" style="justify-content:center;margin-top:8px">⬇ Load the saved list from the band link</button>
     <button class="pick" data-do="seedpool" style="justify-content:center;margin-top:8px">＋ Add new songs to the pool</button>
     <button class="pick" data-do="restore" style="justify-content:center;margin-top:8px;color:#e0674a">⟲ Restore the starter list</button>`);
 }
@@ -782,6 +798,7 @@ document.addEventListener('click', e => {
       if (t.trim()) pushGitHub(); else flash('GitHub saving off');
     }
     else if (d === 'ghpush') { closeSheet(); pushGitHub(); }
+    else if (d === 'ghload') { closeSheet(); loadFromGitHub(false); }
     else if (d === 'seedpool') {
       const r = seedPoolInto(state.library || []);
       if (!r.added) { flash('Pool is already up to date'); return; }
@@ -842,6 +859,12 @@ document.addEventListener('keydown', e => {
 /* ---------- boot ---------- */
 (async function boot() {
   if (isView) document.body.classList.add('viewonly');
+
+  // one-tap restore: #load=1 pulls the saved list from the band link into this device
+  if (/[#&]load=1/.test(location.hash || '')) {
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { }
+    setTimeout(() => { loadFromGitHub(true); }, 900);
+  }
 
   // one-tap connect: a link ending in #t=<token> stores the credential on this device, then clears it from the URL
   try {
