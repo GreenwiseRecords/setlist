@@ -842,6 +842,17 @@ document.addEventListener('keydown', e => {
 /* ---------- boot ---------- */
 (async function boot() {
   if (isView) document.body.classList.add('viewonly');
+
+  // one-tap connect: a link ending in #t=<token> stores the credential on this device, then clears it from the URL
+  try {
+    const m = (location.hash || '').match(/[#&]t=([^&]+)/);
+    if (m) {
+      setGhToken(decodeURIComponent(m[1]));
+      history.replaceState(null, '', location.pathname + location.search);
+      setTimeout(() => { pushGitHub(); }, 1200);
+      flash('GitHub saving connected');
+    }
+  } catch (e) { }
   loadLocal();
   loadSugg();
   if (songCount(state) === 0) state = seedState();
