@@ -10,6 +10,9 @@ const LS_KEY = ['btsetlist', 'v5'].join(':');
 const APP = 'btsetlist';
 const SUGGEST_TOPIC = 'btband-setlist-sugg-4c81bd';
 const SUGG_KEY = 'btsetlist-sugg-v1';
+const NOTES_TOPIC = 'btband-setlist-notes-5e7a3c';
+const NOTES_KEY = 'btsetlist:notes:v1';
+const NAME_KEY = 'btsetlist:myname';
 const SEED_FLAG = 'btsetlist-poolseed-v1';
 const SEED_FLAG_V2 = 'btsetlist-medley-label-v1';
 
@@ -77,6 +80,47 @@ let activeTab = 0;
 let libQuery = '';
 let setQuery = '';
 let suggestions = [];
+let notes = {};          // { songKey: [ {mid, by, text, ts} ] }
+
+function loadNotes() { try { notes = JSON.parse(localStorage.getItem(NOTES_KEY) || '{}') || {}; } catch (e) { notes = {}; } }
+function saveNotes() { try { localStorage.setItem(NOTES_KEY, JSON.stringify(notes)); } catch (e) { } }
+function noteList(title) { return notes[nrm(title)] || []; }
+function myName() { try { return localStorage.getItem(NAME_KEY) || ''; } catch (e) { return ''; } }
+function setMyName(n) { try { localStorage.setItem(NAME_KEY, n); } catch (e) { } }
+
+async function pollNotes() {
+  try {
+    const r = await fetch('https://ntfy.sh/' + NOTES_TOPIC + '/json?poll=1&since=all', { cache: 'no-store' });
+    if (!r.ok) return;
+    const txt = await r.text();
+    let changed = false;
+    for (const line of txt.split('\n')) {
+      if (!line.trim()) continue;
+      let m; try { m = JSON.parse(line); } catch (e) { continue; }
+      if (m.event !== 'message' || !m.message) continue;
+      let d; try { d = JSON.parse(m.message); } catch (e) { continue; }
+      if (!d || d.k !== 'note' || !d.song) continue;
+      const key = nrm(d.song);
+      const list = notes[key] || (notes[key] = []);
+      if (list.some(x => x.mid === m.id)) continue;
+      list.push({ mid: m.id, by: d.by || 'band', text: d.text || '', ts: d.ts || m.time });
+      changed = true;
+    }
+    if (changed) { saveNotes(); render(); }
+  } catch (e) { }
+}
+
+async function postNote(songTitle, text) {
+  const by = ($('#nName') ? $('#nName').value : '').trim() || myName() || 'band';
+  const body = JSON.stringify({ k: 'note', song: songTitle, by, text, ts: Date.now() });
+  try {
+    await fetch('https://ntfy.sh/' + NOTES_TOPIC, { method: 'POST', headers: { 'Cache': 'yes' }, body });
+    setMyName(by);
+    const key = nrm(songTitle);
+    (notes[key] = notes[key] || []).push({ mid: 'local' + Date.now(), by, text, ts: Date.now() });
+    saveNotes(); closeSheet(); render(); flash('Note sent');
+  } catch (e) { flash('Could not send — no connection'); }
+}
 
 function loadSugg() {
   try { suggestions = JSON.parse(localStorage.getItem(SUGG_KEY) || '[]') || []; }
@@ -244,6 +288,7 @@ function renderSong(song, i, num) {
           ? (song.artist ? `<div class="art">${esc(song.artist)}</div>` : '')
           : `<div class="art ${song.artist ? '' : 'add'}" data-act="editArtist" data-i="${i}">${song.artist ? esc(song.artist) : '＋ add artist'}</div>`}
         ${songLinks(song)}
+        <button class="notechip ${noteList(song.title).length ? 'has' : ''}" data-note="${esc(song.title)}">💬 ${noteList(song.title).length ? noteList(song.title).length + ' note' + (noteList(song.title).length === 1 ? '' : 's') : 'Add note'}</button>
       </div>
       ${ops}
     </div>`;
@@ -566,6 +611,23 @@ function dismissSuggestion(i) {
   saveSugg(); closeSheet(); save(); render(); suggBadge();
 }
 
+function openNotes(title) {
+  const list = noteList(title);
+  const rows = list.length ? list.map(x => `<div class="noterow">
+      <div class="nrhead"><b>${esc(x.by)}</b> · ${new Date(x.ts || Date.now()).toLocaleString([], { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</div>
+      <div class="nrtext">${esc(x.text)}</div>
+    </div>`).join('') : '<div class="empty-note">No notes on this one yet.</div>';
+  openSheet(`<h3>${esc(title)}</h3>
+    <p class="sub">Notes and questions between the band. Everyone with the link can read and add.</p>
+    ${rows}
+    <label class="lbl">Your name</label>
+    <input class="field" id="nName" value="${esc(myName())}" placeholder="Who's asking" autocapitalize="words">
+    <label class="lbl">Note or question</label>
+    <input class="field" id="nText" placeholder="e.g. are we doing the tag on the outro?">
+    <div class="row2"><button class="pick" data-do="sendNote" data-song="${esc(title)}" style="justify-content:center">Send</button>
+    <button class="pick" data-close style="justify-content:center">Close</button></div>`);
+}
+
 function openShare() {
   const base = location.origin + location.pathname;
   openSheet(`<h3>Share</h3>
@@ -601,6 +663,9 @@ document.addEventListener('click', e => {
 
   const opBtn = e.target.closest('[data-act]');
   if (opBtn && !isView) { act(opBtn.dataset.act, parseInt(opBtn.dataset.i, 10), opBtn); return; }
+
+  const noteBtn = e.target.closest('[data-note]');
+  if (noteBtn) { openNotes(noteBtn.dataset.note); return; }
 
   const saveShowBtn = e.target.closest('[data-save-show]');
   if (saveShowBtn) { saveShow(); return; }
@@ -651,6 +716,12 @@ document.addEventListener('click', e => {
       song.artist = val;
       closeSheet(); save(); render(); flash(val ? 'Artist saved' : 'Artist cleared');
     } else if (d === 'sendSugg') { sendSuggestion(); return; }
+    else if (d === 'sendNote') {
+      const song = doBtn.dataset.song;
+      const text = ($('#nText') ? $('#nText').value : '').trim();
+      if (!text) { flash('Write something first'); return; }
+      postNote(song, text); return;
+    }
     else if (d === 'copyBand') { copyText(location.origin + location.pathname + '?v=1'); }
     else if (d === 'copyEdit') { copyText(location.origin + location.pathname); }
     else if (d === 'view') { location.href = location.pathname + '?v=1'; }
@@ -745,6 +816,10 @@ document.addEventListener('keydown', e => {
       render();
     }
   }
+
+  loadNotes();
+  pollNotes();
+  setInterval(pollNotes, 20000);
 
   if (isView) {
     setInterval(async () => {
