@@ -8,6 +8,7 @@ const APP = 'btsetlist';
 const SUGGEST_TOPIC = 'btband-setlist-sugg-4c81bd';
 const SUGG_KEY = 'btsetlist-sugg-v1';
 const SEED_FLAG = 'btsetlist-poolseed-v1';
+const SEED_FLAG_V2 = 'btsetlist-medley-label-v1';
 
 /* ---------- utils ---------- */
 const uid = () => Math.random().toString(36).slice(2, 10);
@@ -28,6 +29,22 @@ const ugUrl = s => 'https://www.ultimate-guitar.com/search.php?search_type=title
   encodeURIComponent((s.title || '') + ' ' + (s.artist || '') + ' chords');
 const ytUrl = s => 'https://www.youtube.com/results?search_query=' +
   encodeURIComponent(((s.artist || '') + ' ' + (s.title || '') + ' cover').trim());
+
+function isMedley(x) {
+  const t = (x && x.title) || '';
+  return t.indexOf('\u2192') >= 0 || /medley/i.test(t) || /\s\/\s/.test(t);
+}
+
+function labelMedleys() {
+  let n = 0;
+  const touch = list => (list || []).forEach(x => {
+    if (!isMedley(x)) return;
+    if (!/^MEDLEY/.test(x.notes || '')) { x.notes = ('MEDLEY' + (x.notes ? ' · ' + x.notes : '')); n++; }
+  });
+  touch(state.library);
+  state.sets.forEach(set => touch(set.songs));
+  return n;
+}
 
 function seedPoolInto(current) {
   // union the shipped master pool into whatever he already has, without touching his set
@@ -633,6 +650,11 @@ document.addEventListener('keydown', e => {
 
   if (!isView) {
     try {
+      if (!localStorage.getItem(SEED_FLAG_V2)) {
+        const labelled = labelMedleys();
+        localStorage.setItem(SEED_FLAG_V2, String(Date.now()));
+        if (labelled) { render(); save(); }
+      }
       if (!localStorage.getItem(SEED_FLAG)) {
         const r = seedPoolInto(state.library || []);
         state.library = r.list;
