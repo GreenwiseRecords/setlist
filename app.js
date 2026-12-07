@@ -404,6 +404,8 @@ function initDock() {
 document.addEventListener('click', e => {
   const ns = e.target.closest('[data-new-show]');
   if (ns && !isView) { newShow(); return; }
+  const bs = e.target.closest('[data-band-show]');
+  if (bs && !isView) { saveBandAsShow(); return; }
   const it = e.target.closest('[data-dock]');
   if (it) { const k = it.dataset.dock; dockPick = (dockPick === k ? null : k); renderDock(); return; }
   const z = e.target.closest('.drop');
@@ -532,7 +534,24 @@ function renderShows() {
   }).join('');
   return `<div class="setHead"><h2>Saved shows</h2><span class="n">${shows.length || 'none'} saved</span></div>
     <button class="addbtn" data-save-show="1" style="border-style:solid;color:var(--accent)">＋ Save the current set as a new show</button>
+    <button class="addbtn" data-band-show="1" style="border-style:solid;margin-top:8px">⬇ Save the BAND LINK as a show</button>
     ${rows || '<div class="empty-note">No saved shows yet. Arrange the set, then save it here under a name — “Tootsies Friday”, “Band A set 1”, whatever.</div>'}`;
+}
+
+async function saveBandAsShow() {
+  const name = prompt('Name this show — it is copied from the band link:', 'Band link copy');
+  if (!name) return;
+  const d = await pullGitHub();
+  if (!d || !d.state) { flash('Could not read the band link'); return; }
+  const first = (d.state.sets || [])[0];
+  if (!first) { flash('The band link has no songs'); return; }
+  snapshot();
+  state.shows = state.shows || [];
+  state.shows.unshift({
+    id: uid(), name: name.trim(), ts: Date.now(),
+    songs: JSON.parse(JSON.stringify(first.songs || [])),
+  });
+  save(); render(); flash('Saved “' + name.trim() + '” from the band link');
 }
 
 function saveShow() {
