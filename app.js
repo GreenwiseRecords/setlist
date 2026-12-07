@@ -41,12 +41,18 @@ async function pushGitHub() {
 }
 
 async function pullGitHub() {
-  try {
-    const r = await fetch(ghRaw() + '?cb=' + Date.now(), { cache: 'no-store' });
-    if (!r.ok) return null;
-    const d = await r.json();
-    return (d && d.app === APP && d.state && songCount(d.state) > 0) ? d : null;
-  } catch (e) { return null; }
+  // Same-origin first (GitHub Pages serves the repo file directly), then the
+  // raw.githubusercontent CDN as a backup. Same-origin avoids CDN caching and
+  // networks that block raw.githubusercontent.
+  for (const u of ['data/setlist.json', ghRaw()]) {
+    try {
+      const r = await fetch(u + '?cb=' + Date.now(), { cache: 'no-store' });
+      if (!r.ok) continue;
+      const d = await r.json();
+      if (d && d.app === APP && d.state && songCount(d.state) > 0) return d;
+    } catch (e) { }
+  }
+  return null;
 }
 const SUGGEST_TOPIC = 'btband-setlist-sugg-4c81bd';
 const SUGG_KEY = 'btsetlist-sugg-v1';
