@@ -307,6 +307,127 @@ function initSaveFab() {
   document.body.appendChild(b);
 }
 
+/* ---------- new show ---------- */
+function newShow() {
+  const name = prompt('Name the new show (venue, date, or band):', 'New show');
+  if (!name) return;
+  snapshot();
+  state.sets.push({ id: uid(), name: name.trim(), songs: [] });
+  activeTab = state.sets.length - 1;
+  save(); render(); flash('New show “' + name.trim() + '” — drag songs in from the side bar');
+}
+
+/* ---------- song dock (drag / tap to place) ---------- */
+let dockOpen = false, dockPick = null, dockQuery = '';
+
+function dockPool() {
+  const q = dockQuery.trim().toLowerCase();
+  const set = curSet();
+  const inSet = new Set(((set && set.songs) || []).filter(x => !isBreak(x)).map(x => nrm(x.title)));
+  return state.library
+    .filter(s => !inSet.has(nrm(s.title)))
+    .filter(s => !q || (s.title || '').toLowerCase().includes(q) || (s.artist || '').toLowerCase().includes(q));
+}
+
+function renderDock() {
+  const el = $('#dock'); if (!el) return;
+  el.classList.toggle('open', dockOpen);
+  if (!dockOpen) return;
+  const items = dockPool();
+  $('#dockList').innerHTML = items.map(s => {
+    const k = nrm(s.title);
+    return `<div class="dockitem${dockPick === k ? ' picked' : ''}" draggable="true" data-dock="${esc(k)}">
+      <div class="dt">${esc(s.title)}</div>${s.artist ? `<div class="da">${esc(s.artist)}</div>` : ''}</div>`;
+  }).join('') || '<div class="empty-note">No songs match.</div>';
+  $('#dockCount').textContent = items.length + ' songs';
+}
+
+function insertFromDock(key, pos) {
+  const set = curSet();
+  if (!set) return;
+  const idx = state.library.findIndex(s => nrm(s.title) === key);
+  if (idx < 0) { flash('That song is no longer in the pool'); return; }
+  snapshot();
+  const song = state.library.splice(idx, 1)[0];
+  const at = Math.max(0, Math.min(pos, set.songs.length));
+  set.songs.splice(at, 0, { id: uid(), title: song.title, notes: song.notes || '', artist: song.artist || '', skipped: false });
+  dockPick = null;
+  save(); render(); flash('Added “' + song.title + '”');
+}
+
+function initDock() {
+  if (document.getElementById('dockBtn')) return;
+  const style = document.createElement('style');
+  style.textContent = `
+  #dockBtn{position:fixed;left:14px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:60;border:1px solid var(--line);
+    background:var(--panel);color:var(--ink);border-radius:999px;padding:12px 16px;font-weight:800;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+  #dock{position:fixed;top:0;right:0;height:100%;width:min(340px,92vw);background:var(--panel);border-left:1px solid var(--line);
+    transform:translateX(103%);transition:transform .2s;z-index:75;display:flex;flex-direction:column;padding:10px}
+  #dock.open{transform:none}
+  .dockhead{display:flex;align-items:center;gap:8px;padding:4px 2px 8px}
+  .dockhead b{font-size:13px;letter-spacing:1.2px;text-transform:uppercase;color:var(--accent)}
+  .dockhead span{color:var(--dim);font-size:12px;flex:1}
+  #dockClose{font-size:18px;color:var(--dim)}
+  .docklist{flex:1;overflow:auto;margin-top:8px;-webkit-overflow-scrolling:touch}
+  .dockitem{padding:10px 8px;border-bottom:1px solid var(--line);cursor:grab}
+  .dockitem.picked{outline:2px solid var(--accent);border-radius:8px;background:var(--panel2)}
+  .dockitem .dt{font-weight:700;font-size:14px}
+  .dockitem .da{color:var(--dim);font-size:12px}
+  .dockhint{color:var(--dim);font-size:11px;padding:8px 2px 2px;line-height:1.4}
+  .drop{height:10px;margin:1px 2px;border-radius:5px}
+  .drop.over{background:rgba(224,163,62,.45)}
+  @media(max-width:640px){#dock{width:100%;height:72%;top:auto;bottom:0;border-left:0;border-top:1px solid var(--line);
+    border-radius:16px 16px 0 0;transform:translateY(103%)}#dock.open{transform:none}}
+  `;
+  document.head.appendChild(style);
+
+  const btn = document.createElement('button');
+  btn.id = 'dockBtn'; btn.type = 'button'; btn.textContent = '🎵 All songs';
+  btn.addEventListener('click', () => { dockOpen = !dockOpen; renderDock(); });
+  document.body.appendChild(btn);
+
+  const d = document.createElement('aside');
+  d.id = 'dock';
+  d.innerHTML = `<div class="dockhead"><b>Songs</b><span id="dockCount"></span><button id="dockClose" type="button">✕</button></div>
+    <input class="field" id="dockSearch" placeholder="Search all songs…" autocomplete="off">
+    <div id="dockList" class="docklist"></div>
+    <div class="dockhint">Drag a song onto a slot in the set — or tap a song, then tap a slot.</div>`;
+  document.body.appendChild(d);
+  document.getElementById('dockSearch').addEventListener('input', e => { dockQuery = e.target.value; renderDock(); });
+  document.getElementById('dockClose').addEventListener('click', () => { dockOpen = false; renderDock(); });
+}
+
+/* dock + new-show events */
+document.addEventListener('click', e => {
+  const ns = e.target.closest('[data-new-show]');
+  if (ns && !isView) { newShow(); return; }
+  const it = e.target.closest('[data-dock]');
+  if (it) { const k = it.dataset.dock; dockPick = (dockPick === k ? null : k); renderDock(); return; }
+  const z = e.target.closest('.drop');
+  if (z && dockPick) insertFromDock(dockPick, parseInt(z.dataset.pos, 10));
+});
+document.addEventListener('dragstart', e => {
+  const it = e.target.closest('[data-dock]');
+  if (!it) return;
+  e.dataTransfer.setData('text/plain', it.dataset.dock);
+  e.dataTransfer.effectAllowed = 'copy';
+});
+document.addEventListener('dragover', e => {
+  const z = e.target.closest('.drop');
+  if (z) { e.preventDefault(); z.classList.add('over'); }
+});
+document.addEventListener('dragleave', e => {
+  const z = e.target.closest('.drop');
+  if (z) z.classList.remove('over');
+});
+document.addEventListener('drop', e => {
+  const z = e.target.closest('.drop');
+  if (!z) return;
+  e.preventDefault(); z.classList.remove('over');
+  const key = e.dataTransfer.getData('text/plain');
+  if (key) insertFromDock(key, parseInt(z.dataset.pos, 10));
+});
+
 /* ---------- render ---------- */
 function render() {
   const removed = state.library.length;
@@ -314,7 +435,8 @@ function render() {
     const n = s.songs.filter(x => !isBreak(x));
     return `<button class="tab ${activeTab === i ? 'active' : ''}" data-tab="${i}">${esc(s.name)}<small>${n.filter(x => !x.skipped).length}/${n.length}</small></button>`;
   }).join('') + `<button class="tab ${activeTab === 4 ? 'active' : ''}" data-tab="4">Pool<small>${removed}</small></button>`
-    + `<button class="tab ${activeTab === 5 ? 'active' : ''}" data-tab="5">Shows<small>${(state.shows || []).length}</small></button>`;
+    + `<button class="tab ${activeTab === 5 ? 'active' : ''}" data-tab="5">Shows<small>${(state.shows || []).length}</small></button>`
+    + `<button class="tab" data-new-show="1" title="Create a new show">＋ New</button>`;
 
   $('#main').innerHTML = activeTab === 5 ? renderShows()
     : activeTab === 4 ? renderLibrary()
@@ -371,15 +493,16 @@ function renderSet(set, si) {
   if (!set) return '';
   const q = setQuery.trim().toLowerCase();
   let num = 0;
+  const zone = (pos) => (isView || q) ? '' : `<div class="drop" data-pos="${pos}"></div>`;
   const rows = set.songs.map((song, i) => {
     if (isBreak(song)) {
       if (q) return '';
-      return renderSong(song, i, 0);
+      return zone(i) + renderSong(song, i, 0);
     }
     num++;
     if (q && !((song.title || '').toLowerCase().includes(q) || (song.artist || '').toLowerCase().includes(q) || (song.notes || '').toLowerCase().includes(q))) return '';
-    return renderSong(song, i, num);
-  }).join('');
+    return zone(i) + renderSong(song, i, num);
+  }).join('') + zone(set.songs.length);
 
   const songs = set.songs.filter(x => !isBreak(x));
   return `<div class="setHead"><h2>${esc(set.name)}</h2>
@@ -955,6 +1078,7 @@ document.addEventListener('keydown', e => {
     pollSuggestions();
     setInterval(pollSuggestions, 20000);
     initSaveFab();
+    initDock();
     save();
   }
 })();
