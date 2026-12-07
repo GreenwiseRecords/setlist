@@ -345,6 +345,14 @@ function renderDock() {
 function insertFromDock(key, pos) {
   const set = curSet();
   if (!set) return;
+  if (key === '__break__') {
+    snapshot();
+    const at = Math.max(0, Math.min(pos, set.songs.length));
+    set.songs.splice(at, 0, { id: uid(), kind: 'break', title: 'SET BREAK' });
+    dockPick = null;
+    save(); render(); flash('Set break added');
+    return;
+  }
   const idx = state.library.findIndex(s => nrm(s.title) === key);
   if (idx < 0) { flash('That song is no longer in the pool'); return; }
   snapshot();
@@ -373,6 +381,10 @@ function initDock() {
   .dockitem.picked{outline:2px solid var(--accent);border-radius:8px;background:var(--panel2)}
   .dockitem .dt{font-weight:700;font-size:14px}
   .dockitem .da{color:var(--dim);font-size:12px}
+  .dockbreak{margin:8px 0 0;padding:11px 10px;border:1px dashed var(--accent);border-radius:10px;color:var(--accent);
+    font-weight:800;font-size:14px;cursor:grab;display:flex;align-items:center;gap:8px}
+  .dockbreak span{color:var(--dim);font-weight:600;font-size:11px}
+  .dockbreak.picked{background:rgba(224,163,62,.18)}
   .dockhint{color:var(--dim);font-size:11px;padding:8px 2px 2px;line-height:1.4}
   .drop{height:10px;margin:1px 2px;border-radius:5px}
   .drop.over{background:rgba(224,163,62,.45)}
@@ -390,6 +402,7 @@ function initDock() {
   d.id = 'dock';
   d.innerHTML = `<div class="dockhead"><b>Songs</b><span id="dockCount"></span><button id="dockClose" type="button">✕</button></div>
     <input class="field" id="dockSearch" placeholder="Search all songs…" autocomplete="off">
+    <div class="dockbreak${dockPick === '__break__' ? ' picked' : ''}" draggable="true" data-dock="__break__">➕ SET BREAK <span>drag between two songs</span></div>
     <div id="dockList" class="docklist"></div>
     <div class="dockhint">Drag a song onto a slot in the set — or tap a song, then tap a slot.</div>`;
   document.body.appendChild(d);
