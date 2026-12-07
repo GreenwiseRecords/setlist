@@ -548,7 +548,7 @@ function renderSet(set, si) {
 
   const songs = set.songs.filter(x => !isBreak(x));
   return `<div class="setHead"><h2>${esc(set.name)}</h2>
-      <span class="n">${songs.length} songs · ${songs.filter(x => x.skipped).length} skipped · ${set.songs.filter(isBreak).length} break${set.songs.filter(isBreak).length === 1 ? '' : 's'}</span></div>
+      <span class="n">${songs.length} songs · ${songs.filter(x => x.skipped).length} skipped · ${set.songs.filter(isBreak).length} break${set.songs.filter(isBreak).length === 1 ? '' : 's'}${isView ? ' · updated ' + new Date(state.ts || Date.now()).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : ''}</span></div>
     <input class="field search" id="setSearch" placeholder="Search this set…" value="${esc(setQuery)}" autocomplete="off">
     <div id="setRows">${rows || '<div class="empty-note">Nothing matches.</div>'}</div>`;
 }
