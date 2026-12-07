@@ -6,7 +6,7 @@ const TOPIC = 'btband-setlist-v3-9d2f81';
 const LS_KEY = ['btsetlist', 'v5'].join(':');
 const APP = 'btsetlist';
 const GH = { owner: 'GreenwiseRecords', repo: 'setlist', path: 'data/setlist.json', branch: 'main' };
-const GH_TOKEN_KEY = '***';
+const GH_TOKEN_KEY = ['btsetlist', 'gh'].join(':');
 const ghRaw = () => `https://raw.githubusercontent.com/${GH.owner}/${GH.repo}/${GH.branch}/${GH.path}`;
 const ghApi = () => `https://api.github.com/repos/${GH.owner}/${GH.repo}/contents/${GH.path}`;
 function ghToken() { try { return localStorage.getItem(GH_TOKEN_KEY) || ''; } catch (e) { return ''; } }
@@ -214,11 +214,9 @@ function save() {
 let pushTimer = null;
 function schedulePush() { clearTimeout(pushTimer); pushTimer = setTimeout(doPush, 700); }
 async function doPush() {
-  if (ghToken()) {
-    const ok = await pushGitHub();
-    if (ok) return;
-  }
-  pushRemote();      // ntfy fallback
+  // Autosave keeps the live channel warm; GitHub (the band link) is written only
+  // when Benny taps the Save button, so commits land in batches he controls.
+  pushRemote();
 }
 
 async function pushRemote() {
@@ -276,6 +274,37 @@ function flash(msg) {
   const t = $('#toast'); if (!t) return;
   t.textContent = msg; t.classList.add('show');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 1400);
+}
+
+/* ---------- explicit save (writes the band link) ---------- */
+async function manualSave(btn) {
+  if (songCount(state) === 0) { flash('Nothing to save yet'); return; }
+  if (!ghToken()) {
+    flash('Save is not connected on this device');
+    btn.textContent = '⚠️ Not connected';
+    setTimeout(() => { btn.textContent = '💾 Save'; }, 1800);
+    return;
+  }
+  btn.disabled = true; btn.textContent = 'Saving…';
+  let ok = false;
+  try { ok = await pushGitHub(); } catch (e) { ok = false; }
+  btn.textContent = ok ? 'Saved ✓' : 'Save failed';
+  btn.disabled = false;
+  setTimeout(() => { btn.textContent = '💾 Save'; }, 2000);
+}
+
+function initSaveFab() {
+  if (document.getElementById('saveFab')) return;
+  const b = document.createElement('button');
+  b.id = 'saveFab';
+  b.type = 'button';
+  b.textContent = '💾 Save';
+  b.setAttribute('aria-label', 'Save the set to the band link');
+  b.style.cssText = 'position:fixed;right:14px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:60;border:0;' +
+    'border-radius:999px;padding:14px 20px;font:inherit;font-size:15px;font-weight:800;letter-spacing:.3px;' +
+    'background:#1c1c1c;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.28);cursor:pointer';
+  b.addEventListener('click', () => manualSave(b));
+  document.body.appendChild(b);
 }
 
 /* ---------- render ---------- */
@@ -925,6 +954,7 @@ document.addEventListener('keydown', e => {
     suggBadge();
     pollSuggestions();
     setInterval(pollSuggestions, 20000);
+    initSaveFab();
     save();
   }
 })();
