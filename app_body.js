@@ -331,6 +331,7 @@ function dockPool() {
 
 function renderDock() {
   const el = $('#dock'); if (!el) return;
+  document.body.classList.toggle('dock-open', dockOpen);
   el.classList.toggle('open', dockOpen);
   if (!dockOpen) return;
   const items = dockPool();
@@ -363,6 +364,16 @@ function insertFromDock(key, pos) {
   save(); render(); flash('Added “' + song.title + '”');
 }
 
+function moveSongTo(from, pos) {
+  const set = curSet();
+  if (!set || pos === from || pos === from + 1) return;
+  snapshot();
+  const [song] = set.songs.splice(from, 1);
+  const at = pos > from ? pos - 1 : pos;
+  set.songs.splice(at, 0, song);
+  save(); render(); flash('Moved');
+}
+
 function initDock() {
   if (document.getElementById('dockBtn')) return;
   const style = document.createElement('style');
@@ -390,6 +401,10 @@ function initDock() {
   .drop.over{background:rgba(224,163,62,.45)}
   @media(max-width:640px){#dock{width:100%;height:72%;top:auto;bottom:0;border-left:0;border-top:1px solid var(--line);
     border-radius:16px 16px 0 0;transform:translateY(103%)}#dock.open{transform:none}}
+  @media(min-width:900px){
+    body.dock-open main{margin-right:calc(340px + 24px);margin-left:auto}
+    body.dock-open #dock{transform:none;box-shadow:-10px 0 34px rgba(0,0,0,.35)}
+  }
   `;
   document.head.appendChild(style);
 
@@ -408,6 +423,7 @@ function initDock() {
   document.body.appendChild(d);
   document.getElementById('dockSearch').addEventListener('input', e => { dockQuery = e.target.value; renderDock(); });
   document.getElementById('dockClose').addEventListener('click', () => { dockOpen = false; renderDock(); });
+  if (window.innerWidth >= 900) { dockOpen = true; renderDock(); }
 }
 
 /* dock + new-show events */
@@ -422,6 +438,12 @@ document.addEventListener('click', e => {
   if (z && dockPick) insertFromDock(dockPick, parseInt(z.dataset.pos, 10));
 });
 document.addEventListener('dragstart', e => {
+  const mv = e.target.closest('[data-move]');
+  if (mv) {
+    e.dataTransfer.setData('text/plain', 'move:' + mv.dataset.move);
+    e.dataTransfer.effectAllowed = 'move';
+    return;
+  }
   const it = e.target.closest('[data-dock]');
   if (!it) return;
   e.dataTransfer.setData('text/plain', it.dataset.dock);
@@ -440,7 +462,9 @@ document.addEventListener('drop', e => {
   if (!z) return;
   e.preventDefault(); z.classList.remove('over');
   const key = e.dataTransfer.getData('text/plain');
-  if (key) insertFromDock(key, parseInt(z.dataset.pos, 10));
+  const pos = parseInt(z.dataset.pos, 10);
+  if (key.indexOf('move:') === 0) moveSongTo(parseInt(key.slice(5), 10), pos);
+  else if (key) insertFromDock(key, pos);
 });
 
 /* ---------- render ---------- */
@@ -489,7 +513,7 @@ function renderSong(song, i, num) {
       <button class="op" data-act="edit" data-i="${i}" title="Edit">✎</button>
     </div>`;
 
-  return `<div class="song ${song.skipped ? 'skipped' : ''}">
+  return `<div class="song ${song.skipped ? 'skipped' : ''}"${isView ? '' : ` draggable="true" data-move="${i}"`}>
       <div class="num">${num}</div>
       <div class="body">
         <div class="t">${esc(song.title)}</div>
